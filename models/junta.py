@@ -12,10 +12,8 @@ class Junta(Beneficiario):
         self.anio_matricula = anio_matricula
         self.cantidad_alumnos = cantidad_alumnos
 
-    def guardar(self):
-        db = contextDB()
-        db.juntas.insert_one({
-            '_id': self.codigo,
+    def datos_junta(self):
+        return {
             'codigo': self.codigo,
             'nombre': self.nombre,
             'personeria': self.personeria,
@@ -28,7 +26,21 @@ class Junta(Beneficiario):
             'director': self.director,
             'anio_matricula': self.anio_matricula,
             'cantidad_alumnos': self.cantidad_alumnos
-        })
+        }
+
+    def guardar(self):
+        db = contextDB()
+        datos = self.datos_junta()
+        datos['_id'] = self.codigo
+        db.juntas.insert_one(datos)
+
+    def actualizar(self):
+        db = contextDB()
+        resultado = db.juntas.update_one(
+            {'_id': self.codigo},
+            {'$set': self.datos_junta()}
+        )
+        return resultado.matched_count == 1
 
 
 def buscar_junta(codigo):
