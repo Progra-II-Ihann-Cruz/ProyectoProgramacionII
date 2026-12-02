@@ -1,10 +1,13 @@
 from flask import Flask, jsonify, make_response
 from flask_cors import CORS
 
+from routes.beneficios import beneficios
+from routes.documentos_inversion import documentos_inversion
 from routes.estado import estado
 from routes.hogares import hogares
 from routes.instituciones import instituciones
 from routes.juntas import juntas
+from routes.parametros import parametros
 
 
 app = Flask(__name__)
@@ -14,6 +17,9 @@ app.register_blueprint(estado)
 app.register_blueprint(juntas)
 app.register_blueprint(instituciones)
 app.register_blueprint(hogares)
+app.register_blueprint(parametros)
+app.register_blueprint(beneficios)
+app.register_blueprint(documentos_inversion)
 
 
 @app.errorhandler(503)
