@@ -52,7 +52,7 @@ def registro(tipo, clave):
         abort(404)
 
     try:
-        if request.method == "GET":
+        if request.method in ("GET", "HEAD"):
             datos = consultar(tipo, clave)
             if datos is not None:
                 return jsonify(datos)
@@ -67,7 +67,7 @@ def registro(tipo, clave):
             if modificar(tipo, clave, datos):
                 return jsonify(datos)
 
-        elif eliminar(tipo, clave):
+        elif request.method == "DELETE" and eliminar(tipo, clave):
             return "", 204
 
     except ValueError as error:
