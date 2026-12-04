@@ -4,7 +4,6 @@ from decimal import Decimal
 
 from bson.decimal128 import Decimal128
 
-from database.conexion import contextDB
 
 
 COLECCIONES = {'junta': 'juntas', 'institucion': 'instituciones', 'hogar': 'hogares'}
@@ -69,6 +68,7 @@ class DocumentoInversion:
         }
 
     def guardar(self):
+        from database.conexion import contextDB
         db = contextDB()
         coleccion = COLECCIONES[self.clave['tipo_beneficiario']]
         codigo = self.clave['codigo_beneficiario']
@@ -79,6 +79,7 @@ class DocumentoInversion:
 
     @classmethod
     def buscar(cls, tipo, codigo, anio):
+        from database.conexion import contextDB
         db = contextDB()
         documento = db[cls.coleccion].find_one({'_id': clave_documento(tipo, codigo, anio)})
         if documento is None:

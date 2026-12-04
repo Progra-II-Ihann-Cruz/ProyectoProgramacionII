@@ -12,6 +12,7 @@ from controllers import (
     parametro_controller,
 )
 from controllers.cliente_api import ClienteAPI
+from views.carga_excel import agregar_carga_excel
 from views.campos import FORMULARIOS
 from views.formulario import Formulario
 
@@ -174,6 +175,7 @@ class Menu(ttk.Frame):
             formulario.grid(row=1, column=0, sticky="nsew")
             self.formularios[nombre] = formulario
 
+        agregar_carga_excel(lateral, cliente, modo_demo)
         self.mostrar("Juntas")
 
     def mostrar(self, nombre):
