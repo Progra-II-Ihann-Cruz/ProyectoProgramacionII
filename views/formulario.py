@@ -68,11 +68,6 @@ class Formulario(ttk.Frame):
         )
         self.boton_modificar.pack(side="right", padx=6)
 
-        self.boton_eliminar = ttk.Button(
-            acciones, text="Eliminar", command=self.eliminar
-        )
-        self.boton_eliminar.pack(side="right")
-
         self.marcar_cargado(None)
 
     def enfocar(self, entrada):
@@ -102,7 +97,6 @@ class Formulario(ttk.Frame):
         self.entradas[0][2].configure(state="readonly" if cargado else "normal")
         self.boton_guardar.configure(state="disabled" if cargado else "normal")
         self.boton_modificar.configure(state="normal" if cargado else "disabled")
-        self.boton_eliminar.configure(state="normal" if cargado else "disabled")
 
     def leer_datos(self):
         datos = {}
@@ -159,28 +153,6 @@ class Formulario(ttk.Frame):
 
         self.marcar_cargado(datos[self.entradas[0][0].clave])
         messagebox.showinfo(self.nombre, mensaje, parent=self)
-
-    def eliminar(self):
-        clave = self.clave_cargada
-        if clave is None:
-            return
-
-        confirmar = messagebox.askyesno(
-            "Eliminar registro",
-            f"¿Querés eliminar el registro {clave}?",
-            parent=self,
-        )
-        if not confirmar:
-            return
-
-        try:
-            self.solicitar("DELETE", clave)
-        except ValueError as error:
-            messagebox.showerror("Eliminar", str(error), parent=self)
-            return
-
-        self.limpiar()
-        messagebox.showinfo(self.nombre, "Registro eliminado.", parent=self)
 
     def limpiar(self):
         self.marcar_cargado(None)
