@@ -25,7 +25,11 @@ def registrar_documento(modelo):
 
     if not guardado:
         return jsonify({'mensaje': 'No se encontró el beneficiario indicado.'}), 404
-    return jsonify({'mensaje': 'Documento registrado.', **documento.clave}), 201
+    return jsonify({
+        'mensaje': 'Documento registrado.',
+        **documento.clave,
+        'estado_plazo': documento.estado_plazo
+    }), 201
 
 
 def consultar_documento(modelo, tipo, codigo, anio):

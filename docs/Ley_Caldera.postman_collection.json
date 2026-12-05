@@ -1,0 +1,1534 @@
+{
+  "info": {
+    "name": "Ley Caldera | Pruebas de la API",
+    "description": "Requiere Flask y MongoDB. Probá una solicitud a la vez en el orden de las carpetas. Los POST y PUT guardan datos en la base configurada: usá una base de pruebas. Antes de repetir toda la colección, cambiá el año y los tres códigos por valores nuevos. Si Flask usa otro puerto, actualizá base_url. El diagnóstico de MongoDB espera HTTP 200 cuando la base está conectada. Consultá docs/contrato_api.md para el contrato de cada ruta.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:5000",
+      "type": "string"
+    },
+    {
+      "key": "anio_prueba",
+      "value": "2093",
+      "type": "string"
+    },
+    {
+      "key": "codigo_junta",
+      "value": "JUN-POSTMAN-001",
+      "type": "string"
+    },
+    {
+      "key": "codigo_institucion",
+      "value": "3-000-008801",
+      "type": "string"
+    },
+    {
+      "key": "codigo_hogar",
+      "value": "3-000-008802",
+      "type": "string"
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const anio = Number(pm.variables.get(\"anio_prueba\"));",
+          "if (!Number.isInteger(anio) || anio < 1001 || anio > 9998) {",
+          "    throw new Error(\"Usá un año de prueba entre 1001 y 9998.\");",
+          "}",
+          "pm.variables.set(\"anio_plan\", String(anio - 1));",
+          "pm.variables.set(\"anio_liquidacion\", String(anio + 1));"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "01 · Diagnóstico",
+      "item": [
+        {
+          "name": "GET · Estado de Flask",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/estado",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El JSON contiene los datos esperados\", function () {",
+                  "    pm.expect(pm.response.json().estado).to.eql(\"ok\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET · Conexión a MongoDB",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/estado/bd",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El JSON contiene los datos esperados\", function () {",
+                  "    pm.expect(pm.response.json().estado).to.eql(\"ok\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 · Juntas",
+      "item": [
+        {
+          "name": "POST · Registrar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/juntas",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{codigo_junta}}\",\n  \"nombre\": \"Junta de prueba Postman\",\n  \"personeria\": \"3-000-000101\",\n  \"vencimiento\": \"2028-12-31\",\n  \"distrito\": \"Puntarenas\",\n  \"ubicacion\": \"Dirección de prueba\",\n  \"telefonos\": [\n    \"2000-0001\"\n  ],\n  \"correos\": [\n    \"junta@example.com\"\n  ],\n  \"cuentas\": [\n    {\n      \"banco\": \"Banco de prueba\",\n      \"numero_cuenta\": \"000123\"\n    }\n  ],\n  \"director\": \"Director de prueba\",\n  \"anio_matricula\": 2026,\n  \"cantidad_alumnos\": 125\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"El JSON contiene los datos esperados\", function () {",
+                  "    pm.expect(pm.response.json().codigo).to.eql(pm.variables.get(\"codigo_junta\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT · Editar",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/juntas/{{codigo_junta}}",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{codigo_junta}}\",\n  \"nombre\": \"Junta de prueba Postman\",\n  \"personeria\": \"3-000-000101\",\n  \"vencimiento\": \"2028-12-31\",\n  \"distrito\": \"Puntarenas\",\n  \"ubicacion\": \"Dirección de prueba\",\n  \"telefonos\": [\n    \"2000-0001\"\n  ],\n  \"correos\": [\n    \"junta@example.com\"\n  ],\n  \"cuentas\": [\n    {\n      \"banco\": \"Banco de prueba\",\n      \"numero_cuenta\": \"000123\"\n    }\n  ],\n  \"director\": \"Director de prueba\",\n  \"anio_matricula\": 2026,\n  \"cantidad_alumnos\": 150\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El JSON contiene los datos esperados\", function () {",
+                  "    pm.expect(pm.response.json().codigo).to.eql(pm.variables.get(\"codigo_junta\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET · Consultar detalle",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/juntas/{{codigo_junta}}",
+            "description": "Ejecutá el PUT antes de esta prueba para verificar el cambio guardado."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El JSON contiene los datos esperados\", function () {",
+                  "    pm.expect(pm.response.json().codigo).to.eql(pm.variables.get(\"codigo_junta\"));",
+                  "    pm.expect(pm.response.json().cantidad_alumnos).to.eql(150);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET · Listar",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/juntas",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El JSON contiene los datos esperados\", function () {",
+                  "    const filas = pm.response.json();",
+                  "    pm.expect(filas).to.be.an(\"array\");",
+                  "    pm.expect(filas.some(fila => fila.codigo === pm.variables.get(\"codigo_junta\"))).to.equal(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 · Instituciones",
+      "item": [
+        {
+          "name": "POST · Registrar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/instituciones",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Institución de prueba Postman\",\n  \"personeria_juridica\": \"{{codigo_institucion}}\",\n  \"vencimiento_personeria\": \"2028-12-31\",\n  \"distrito\": \"Puntarenas\",\n  \"ubicacion\": \"Dirección de prueba\",\n  \"telefono\": \"2000-0001\",\n  \"correo\": \"institucion@example.com\",\n  \"banco\": \"Banco de prueba\",\n  \"cuenta_corriente\": \"000456\",\n  \"descripcion_funciones\": \"Organiza actividades comunitarias\",\n  \"nombre_presidente\": \"Presidente de prueba\",\n  \"cedula_presidente\": \"PRUEBA-01\",\n  \"telefono_presidente\": \"2000-0002\",\n  \"correo_presidente\": \"presidente@example.com\",\n  \"nombre_tesorero\": \"Tesorero de prueba\",\n  \"cedula_tesorero\": \"PRUEBA-02\",\n  \"telefono_tesorero\": \"2000-0003\",\n  \"correo_tesorero\": \"tesorero@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"El JSON contiene los datos esperados\", function () {",
+                  "    pm.expect(pm.response.json().codigo).to.eql(pm.variables.get(\"codigo_institucion\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT · Editar",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/instituciones/{{codigo_institucion}}",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Institución de prueba Postman\",\n  \"personeria_juridica\": \"{{codigo_institucion}}\",\n  \"vencimiento_personeria\": \"2028-12-31\",\n  \"distrito\": \"Puntarenas\",\n  \"ubicacion\": \"Dirección de prueba\",\n  \"telefono\": \"2000-0001\",\n  \"correo\": \"institucion@example.com\",\n  \"banco\": \"Banco de prueba\",\n  \"cuenta_corriente\": \"000456\",\n  \"descripcion_funciones\": \"Organiza talleres de informática\",\n  \"nombre_presidente\": \"Presidente de prueba\",\n  \"cedula_presidente\": \"PRUEBA-01\",\n  \"telefono_presidente\": \"2000-0002\",\n  \"correo_presidente\": \"presidente@example.com\",\n  \"nombre_tesorero\": \"Tesorero de prueba\",\n  \"cedula_tesorero\": \"PRUEBA-02\",\n  \"telefono_tesorero\": \"2000-0003\",\n  \"correo_tesorero\": \"tesorero@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El JSON contiene los datos esperados\", function () {",
+                  "    pm.expect(pm.response.json().codigo).to.eql(pm.variables.get(\"codigo_institucion\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET · Consultar detalle",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/instituciones/{{codigo_institucion}}",
+            "description": "Ejecutá el PUT antes de esta prueba para verificar el cambio guardado."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El JSON contiene los datos esperados\", function () {",
+                  "    pm.expect(pm.response.json().codigo).to.eql(pm.variables.get(\"codigo_institucion\"));",
+                  "    pm.expect(pm.response.json().descripcion_funciones).to.eql(\"Organiza talleres de informática\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET · Listar",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/instituciones",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El JSON contiene los datos esperados\", function () {",
+                  "    const filas = pm.response.json();",
+                  "    pm.expect(filas).to.be.an(\"array\");",
+                  "    pm.expect(filas.some(fila => fila.codigo === pm.variables.get(\"codigo_institucion\"))).to.equal(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 · Hogares",
+      "item": [
+        {
+          "name": "POST · Registrar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/hogares",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Hogar de prueba Postman\",\n  \"personeria_juridica\": \"{{codigo_hogar}}\",\n  \"vencimiento_personeria\": \"2028-12-31\",\n  \"distrito\": \"Puntarenas\",\n  \"ubicacion\": \"Dirección de prueba\",\n  \"telefono\": \"2000-0001\",\n  \"correo\": \"institucion@example.com\",\n  \"banco\": \"Banco de prueba\",\n  \"cuenta_corriente\": \"000456\",\n  \"nombre_presidente\": \"Presidente de prueba\",\n  \"cedula_presidente\": \"PRUEBA-01\",\n  \"telefono_presidente\": \"2000-0002\",\n  \"correo_presidente\": \"presidente@example.com\",\n  \"nombre_tesorero\": \"Tesorero de prueba\",\n  \"cedula_tesorero\": \"PRUEBA-02\",\n  \"telefono_tesorero\": \"2000-0003\",\n  \"correo_tesorero\": \"tesorero@example.com\",\n  \"tipo_poblacion\": \"Personas adultas mayores\",\n  \"tipo_atencion\": \"Permanente\",\n  \"puntaje\": 4,\n  \"horario_atencion\": \"24 horas\",\n  \"poblacion_anual\": 35\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"El JSON contiene los datos esperados\", function () {",
+                  "    pm.expect(pm.response.json().codigo).to.eql(pm.variables.get(\"codigo_hogar\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT · Editar",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/hogares/{{codigo_hogar}}",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Hogar de prueba Postman\",\n  \"personeria_juridica\": \"{{codigo_hogar}}\",\n  \"vencimiento_personeria\": \"2028-12-31\",\n  \"distrito\": \"Puntarenas\",\n  \"ubicacion\": \"Dirección de prueba\",\n  \"telefono\": \"2000-0001\",\n  \"correo\": \"institucion@example.com\",\n  \"banco\": \"Banco de prueba\",\n  \"cuenta_corriente\": \"000456\",\n  \"nombre_presidente\": \"Presidente de prueba\",\n  \"cedula_presidente\": \"PRUEBA-01\",\n  \"telefono_presidente\": \"2000-0002\",\n  \"correo_presidente\": \"presidente@example.com\",\n  \"nombre_tesorero\": \"Tesorero de prueba\",\n  \"cedula_tesorero\": \"PRUEBA-02\",\n  \"telefono_tesorero\": \"2000-0003\",\n  \"correo_tesorero\": \"tesorero@example.com\",\n  \"tipo_poblacion\": \"Personas adultas mayores\",\n  \"tipo_atencion\": \"Permanente\",\n  \"puntaje\": 4,\n  \"horario_atencion\": \"24 horas\",\n  \"poblacion_anual\": 45\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El JSON contiene los datos esperados\", function () {",
+                  "    pm.expect(pm.response.json().codigo).to.eql(pm.variables.get(\"codigo_hogar\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET · Consultar detalle",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/hogares/{{codigo_hogar}}",
+            "description": "Ejecutá el PUT antes de esta prueba para verificar el cambio guardado."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El JSON contiene los datos esperados\", function () {",
+                  "    pm.expect(pm.response.json().codigo).to.eql(pm.variables.get(\"codigo_hogar\"));",
+                  "    pm.expect(pm.response.json().poblacion_anual).to.eql(45);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET · Listar",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/hogares",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El JSON contiene los datos esperados\", function () {",
+                  "    const filas = pm.response.json();",
+                  "    pm.expect(filas).to.be.an(\"array\");",
+                  "    pm.expect(filas.some(fila => fila.codigo === pm.variables.get(\"codigo_hogar\"))).to.equal(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 · Parámetros",
+      "item": [
+        {
+          "name": "POST · Registrar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/parametros",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"anio\": {{anio_prueba}},\n  \"inicio_plan\": \"{{anio_plan}}-10-01\",\n  \"fin_plan\": \"{{anio_plan}}-10-31\",\n  \"inicio_liquidacion\": \"{{anio_liquidacion}}-01-01\",\n  \"fin_liquidacion\": \"{{anio_liquidacion}}-01-31\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"El JSON contiene los datos esperados\", function () {",
+                  "    pm.expect(pm.response.json().anio).to.eql(Number(pm.variables.get(\"anio_prueba\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT · Editar",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/parametros/{{anio_prueba}}",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"anio\": {{anio_prueba}},\n  \"inicio_plan\": \"{{anio_plan}}-10-01\",\n  \"fin_plan\": \"{{anio_plan}}-11-05\",\n  \"inicio_liquidacion\": \"{{anio_liquidacion}}-01-01\",\n  \"fin_liquidacion\": \"{{anio_liquidacion}}-01-31\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El JSON contiene los datos esperados\", function () {",
+                  "    pm.expect(pm.response.json().anio).to.eql(Number(pm.variables.get(\"anio_prueba\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET · Consultar detalle",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/parametros/{{anio_prueba}}",
+            "description": "Ejecutá el PUT antes de esta prueba para verificar el cambio guardado."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El JSON contiene los datos esperados\", function () {",
+                  "    pm.expect(pm.response.json().anio).to.eql(Number(pm.variables.get(\"anio_prueba\")));",
+                  "    pm.expect(pm.response.json().fin_plan).to.eql(pm.variables.replaceIn(\"{{anio_plan}}-11-05\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET · Listar",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/parametros",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El JSON contiene los datos esperados\", function () {",
+                  "    const filas = pm.response.json();",
+                  "    pm.expect(filas).to.be.an(\"array\");",
+                  "    pm.expect(filas.some(fila => fila.anio === Number(pm.variables.get(\"anio_prueba\")) && fila.fin_plan === pm.variables.replaceIn(\"{{anio_plan}}-11-05\"))).to.equal(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 · Beneficio anual",
+      "item": [
+        {
+          "name": "POST · Registrar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/beneficios",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"anio\": {{anio_prueba}},\n  \"monto\": \"1000000.50\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"El JSON contiene los datos esperados\", function () {",
+                  "    pm.expect(pm.response.json().anio).to.eql(Number(pm.variables.get(\"anio_prueba\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT · Editar",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/beneficios/{{anio_prueba}}",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"anio\": {{anio_prueba}},\n  \"monto\": \"1200000.75\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El JSON contiene los datos esperados\", function () {",
+                  "    pm.expect(pm.response.json().anio).to.eql(Number(pm.variables.get(\"anio_prueba\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET · Consultar detalle",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/beneficios/{{anio_prueba}}",
+            "description": "Ejecutá el PUT antes de esta prueba para verificar el cambio guardado."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El JSON contiene los datos esperados\", function () {",
+                  "    pm.expect(pm.response.json().anio).to.eql(Number(pm.variables.get(\"anio_prueba\")));",
+                  "    pm.expect(pm.response.json().monto).to.eql(\"1200000.75\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET · Listar",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/beneficios",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El JSON contiene los datos esperados\", function () {",
+                  "    const filas = pm.response.json();",
+                  "    pm.expect(filas).to.be.an(\"array\");",
+                  "    pm.expect(filas.some(fila => fila.anio === Number(pm.variables.get(\"anio_prueba\")) && fila.monto === \"1200000.75\")).to.equal(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "07 · Planes de inversión",
+      "item": [
+        {
+          "name": "POST · Registrar plan",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/planes-inversion",
+            "description": "Requiere la junta y el calendario editado de este año.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo_beneficiario\": \"junta\",\n  \"codigo_beneficiario\": \"{{codigo_junta}}\",\n  \"anio\": {{anio_prueba}},\n  \"periodo\": \"{{anio_plan}} - {{anio_prueba}}\",\n  \"fecha_entrega\": \"{{anio_plan}}-11-05\",\n  \"descripcion\": \"Mejoramiento del laboratorio de informática\",\n  \"monto_solicitado\": \"4750000.00\",\n  \"detalle\": [\n    {\n      \"descripcion\": \"Computadoras de escritorio\",\n      \"proveedor\": \"Intelec\",\n      \"proforma\": \"Pendiente\",\n      \"cantidad\": 10,\n      \"precio_unitario\": \"350000.00\",\n      \"subtotal\": \"3500000.00\"\n    },\n    {\n      \"descripcion\": \"Escritorios para laboratorio\",\n      \"proveedor\": \"Intelec\",\n      \"proforma\": \"Pendiente\",\n      \"cantidad\": 10,\n      \"precio_unitario\": \"65000.00\",\n      \"subtotal\": \"650000.00\"\n    },\n    {\n      \"descripcion\": \"Sillas de oficina\",\n      \"proveedor\": \"Intelec\",\n      \"proforma\": \"Pendiente\",\n      \"cantidad\": 10,\n      \"precio_unitario\": \"35000.00\",\n      \"subtotal\": \"350000.00\"\n    },\n    {\n      \"descripcion\": \"Proyector multimedia\",\n      \"proveedor\": \"Intelec\",\n      \"proforma\": \"Pendiente\",\n      \"cantidad\": 1,\n      \"precio_unitario\": \"250000.00\",\n      \"subtotal\": \"250000.00\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"El JSON contiene los datos esperados\", function () {",
+                  "    pm.expect(pm.response.json().estado_plazo).to.eql(\"en_plazo\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET · Consultar plan",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/planes-inversion/junta/{{anio_prueba}}/{{codigo_junta}}",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El JSON contiene los datos esperados\", function () {",
+                  "    pm.expect(pm.response.json().estado_plazo).to.eql(\"en_plazo\");",
+                  "    pm.expect(pm.response.json().monto_solicitado).to.eql(\"4750000.00\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "08 · Liquidaciones",
+      "item": [
+        {
+          "name": "POST · Registrar liquidación",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/liquidaciones",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo_beneficiario\": \"junta\",\n  \"codigo_beneficiario\": \"{{codigo_junta}}\",\n  \"anio\": {{anio_prueba}},\n  \"periodo\": \"{{anio_plan}} - {{anio_prueba}}\",\n  \"fecha_entrega\": \"{{anio_liquidacion}}-01-15\",\n  \"descripcion\": \"Liquidación del laboratorio de informática\",\n  \"monto_otorgado\": \"3000000.00\",\n  \"monto_aplicado\": \"2950000.00\",\n  \"saldo_sin_usar\": \"50000.00\",\n  \"detalle\": [\n    {\n      \"descripcion\": \"Computadoras de escritorio\",\n      \"proveedor\": \"Intelec\",\n      \"factura\": \"Pendiente\",\n      \"monto_requerido\": \"3500000.00\",\n      \"monto_asignado\": \"2100000.00\",\n      \"monto_faltante\": \"1400000.00\"\n    },\n    {\n      \"descripcion\": \"Escritorios y sillas de oficina\",\n      \"proveedor\": \"Intelec\",\n      \"factura\": \"Pendiente\",\n      \"monto_requerido\": \"1000000.00\",\n      \"monto_asignado\": \"600000.00\",\n      \"monto_faltante\": \"400000.00\"\n    },\n    {\n      \"descripcion\": \"Proyector multimedia\",\n      \"proveedor\": \"Intelec\",\n      \"factura\": \"Pendiente\",\n      \"monto_requerido\": \"250000.00\",\n      \"monto_asignado\": \"250000.00\",\n      \"monto_faltante\": \"0.00\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"El JSON contiene los datos esperados\", function () {",
+                  "    pm.expect(pm.response.json().estado_plazo).to.eql(\"en_plazo\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET · Consultar liquidación",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/liquidaciones/junta/{{anio_prueba}}/{{codigo_junta}}",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El JSON contiene los datos esperados\", function () {",
+                  "    pm.expect(pm.response.json().estado_plazo).to.eql(\"en_plazo\");",
+                  "    pm.expect(pm.response.json().saldo_sin_usar).to.eql(\"50000.00\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "09 · Distribuciones",
+      "item": [
+        {
+          "name": "POST · Guardar resultado elegible",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/distribuciones",
+            "description": "Los montos y la decisión son datos de prueba ya preparados.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo_beneficiario\": \"junta\",\n  \"codigo_beneficiario\": \"{{codigo_junta}}\",\n  \"anio\": {{anio_prueba}},\n  \"elegible\": true,\n  \"monto_solicitado\": \"4750000.00\",\n  \"monto_otorgado\": \"3000000.00\",\n  \"motivos_rechazo\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"El JSON contiene los datos esperados\", function () {",
+                  "    pm.expect(pm.response.json().codigo_beneficiario).to.eql(pm.variables.get(\"codigo_junta\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET · Consultar resultado elegible",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/distribuciones/junta/{{anio_prueba}}/{{codigo_junta}}",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El JSON contiene los datos esperados\", function () {",
+                  "    pm.expect(pm.response.json().elegible).to.eql(true);",
+                  "    pm.expect(pm.response.json().monto_otorgado).to.eql(\"3000000.00\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET · Listar resultados del año",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/distribuciones/{{anio_prueba}}",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El JSON contiene los datos esperados\", function () {",
+                  "    const filas = pm.response.json();",
+                  "    pm.expect(filas).to.be.an(\"array\");",
+                  "    pm.expect(filas.some(fila => fila.codigo_beneficiario === pm.variables.get(\"codigo_junta\") && fila.elegible === true)).to.equal(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "10 · Validaciones y rechazo",
+      "item": [
+        {
+          "name": "POST · Junta duplicada (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/juntas",
+            "description": "Ejecutá primero el registro de la carpeta Juntas.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{codigo_junta}}\",\n  \"nombre\": \"Junta de prueba Postman\",\n  \"personeria\": \"3-000-000101\",\n  \"vencimiento\": \"2028-12-31\",\n  \"distrito\": \"Puntarenas\",\n  \"ubicacion\": \"Dirección de prueba\",\n  \"telefonos\": [\n    \"2000-0001\"\n  ],\n  \"correos\": [\n    \"junta@example.com\"\n  ],\n  \"cuentas\": [\n    {\n      \"banco\": \"Banco de prueba\",\n      \"numero_cuenta\": \"000123\"\n    }\n  ],\n  \"director\": \"Director de prueba\",\n  \"anio_matricula\": 2026,\n  \"cantidad_alumnos\": 125\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST · Matrícula fuera del límite (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/juntas",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"JUN-NO-REGISTRAR-POSTMAN\",\n  \"nombre\": \"Junta de prueba Postman\",\n  \"personeria\": \"3-000-000101\",\n  \"vencimiento\": \"2028-12-31\",\n  \"distrito\": \"Puntarenas\",\n  \"ubicacion\": \"Dirección de prueba\",\n  \"telefonos\": [\n    \"2000-0001\"\n  ],\n  \"correos\": [\n    \"junta@example.com\"\n  ],\n  \"cuentas\": [\n    {\n      \"banco\": \"Banco de prueba\",\n      \"numero_cuenta\": \"000123\"\n    }\n  ],\n  \"director\": \"Director de prueba\",\n  \"anio_matricula\": 2026,\n  \"cantidad_alumnos\": 9223372036854775808\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET · Junta inexistente (404)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/juntas/JUN-NO-REGISTRAR-POSTMAN",
+            "description": "Confirma también que la junta del POST inválido no se guardó."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST · Fechas invertidas (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/parametros",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"anio\": {{anio_prueba}},\n  \"inicio_plan\": \"{{anio_plan}}-12-01\",\n  \"fin_plan\": \"{{anio_plan}}-11-30\",\n  \"inicio_liquidacion\": \"{{anio_liquidacion}}-01-01\",\n  \"fin_liquidacion\": \"{{anio_liquidacion}}-01-31\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST · Plan para beneficiario inexistente (404)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/planes-inversion",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo_beneficiario\": \"junta\",\n  \"codigo_beneficiario\": \"JUN-NO-REGISTRAR-POSTMAN\",\n  \"anio\": {{anio_prueba}},\n  \"periodo\": \"{{anio_plan}} - {{anio_prueba}}\",\n  \"fecha_entrega\": \"{{anio_plan}}-11-05\",\n  \"descripcion\": \"Mejoramiento del laboratorio de informática\",\n  \"monto_solicitado\": \"4750000.00\",\n  \"detalle\": [\n    {\n      \"descripcion\": \"Computadoras de escritorio\",\n      \"proveedor\": \"Intelec\",\n      \"proforma\": \"Pendiente\",\n      \"cantidad\": 10,\n      \"precio_unitario\": \"350000.00\",\n      \"subtotal\": \"3500000.00\"\n    },\n    {\n      \"descripcion\": \"Escritorios para laboratorio\",\n      \"proveedor\": \"Intelec\",\n      \"proforma\": \"Pendiente\",\n      \"cantidad\": 10,\n      \"precio_unitario\": \"65000.00\",\n      \"subtotal\": \"650000.00\"\n    },\n    {\n      \"descripcion\": \"Sillas de oficina\",\n      \"proveedor\": \"Intelec\",\n      \"proforma\": \"Pendiente\",\n      \"cantidad\": 10,\n      \"precio_unitario\": \"35000.00\",\n      \"subtotal\": \"350000.00\"\n    },\n    {\n      \"descripcion\": \"Proyector multimedia\",\n      \"proveedor\": \"Intelec\",\n      \"proforma\": \"Pendiente\",\n      \"cantidad\": 1,\n      \"precio_unitario\": \"250000.00\",\n      \"subtotal\": \"250000.00\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST · Distribución duplicada (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/distribuciones",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo_beneficiario\": \"junta\",\n  \"codigo_beneficiario\": \"{{codigo_junta}}\",\n  \"anio\": {{anio_prueba}},\n  \"elegible\": true,\n  \"monto_solicitado\": \"4750000.00\",\n  \"monto_otorgado\": \"3000000.00\",\n  \"motivos_rechazo\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST · Rechazo sin motivo (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/distribuciones",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo_beneficiario\": \"institucion\",\n  \"codigo_beneficiario\": \"{{codigo_institucion}}\",\n  \"anio\": {{anio_prueba}},\n  \"elegible\": false,\n  \"monto_solicitado\": null,\n  \"monto_otorgado\": \"0.00\",\n  \"motivos_rechazo\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST · Guardar rechazo de prueba",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/distribuciones",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo_beneficiario\": \"institucion\",\n  \"codigo_beneficiario\": \"{{codigo_institucion}}\",\n  \"anio\": {{anio_prueba}},\n  \"elegible\": false,\n  \"monto_solicitado\": null,\n  \"monto_otorgado\": \"0.00\",\n  \"motivos_rechazo\": [\n    \"Prueba: no se presentó un plan de inversión\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"El JSON contiene los datos esperados\", function () {",
+                  "    pm.expect(pm.response.json().codigo_beneficiario).to.eql(pm.variables.get(\"codigo_institucion\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET · Consultar rechazo de prueba",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/distribuciones/institucion/{{anio_prueba}}/{{codigo_institucion}}",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El JSON contiene los datos esperados\", function () {",
+                  "    pm.expect(pm.response.json().elegible).to.eql(false);",
+                  "    pm.expect(pm.response.json().monto_solicitado).to.eql(null);",
+                  "    pm.expect(pm.response.json().motivos_rechazo).to.eql([\"Prueba: no se presentó un plan de inversión\"]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

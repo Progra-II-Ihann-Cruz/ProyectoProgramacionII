@@ -3,6 +3,7 @@ from models.documento_inversion import DocumentoInversion, monto, texto
 
 class Liquidacion(DocumentoInversion):
     coleccion = 'liquidaciones'
+    campos_plazo = ('inicio_liquidacion', 'fin_liquidacion')
 
     def __init__(self, datos):
         super().__init__(datos)

@@ -31,6 +31,22 @@ def clave_documento(tipo, codigo, anio):
     return {'tipo_beneficiario': tipo, 'codigo_beneficiario': codigo, 'anio': anio}
 
 
+def leer_clave_documento(datos):
+    tipo = texto(datos, 'tipo_beneficiario')
+    if tipo not in COLECCIONES:
+        raise ValueError('El tipo de beneficiario debe ser junta, institucion u hogar.')
+    codigo = texto(datos, 'codigo_beneficiario')
+    anio = datos.get('anio')
+    if type(anio) is not int or not 1000 <= anio <= 9999:
+        raise ValueError('El año debe ser un entero de cuatro dígitos.')
+    return clave_documento(tipo, codigo, anio)
+
+
+def existe_beneficiario(db, clave):
+    coleccion = COLECCIONES[clave['tipo_beneficiario']]
+    return db[coleccion].find_one({'_id': clave['codigo_beneficiario']}, {'_id': 1}) is not None
+
+
 def datos_json(documento):
     # MongoDB guarda los montos como Decimal128. El JSON los devuelve como texto.
     return {
@@ -44,14 +60,7 @@ class DocumentoInversion:
         if not isinstance(datos, dict):
             raise ValueError('Enviá el documento como JSON.')
 
-        tipo = texto(datos, 'tipo_beneficiario')
-        if tipo not in COLECCIONES:
-            raise ValueError('El tipo de beneficiario debe ser junta, institucion u hogar.')
-        codigo = texto(datos, 'codigo_beneficiario')
-        anio = datos.get('anio')
-        if type(anio) is not int or not 1000 <= anio <= 9999:
-            raise ValueError('El año debe ser un entero de cuatro dígitos.')
-
+        self.clave = leer_clave_documento(datos)
         entrega = texto(datos, 'fecha_entrega')
         try:
             fecha = date.fromisoformat(entrega)
@@ -60,7 +69,6 @@ class DocumentoInversion:
         if fecha.isoformat() != entrega:
             raise ValueError('Usá AAAA-MM-DD para la fecha de entrega.')
 
-        self.clave = clave_documento(tipo, codigo, anio)
         self.documento = {
             **self.clave,
             'periodo': texto(datos, 'periodo'),
@@ -70,10 +78,11 @@ class DocumentoInversion:
 
     def guardar(self):
         db = contextDB()
-        coleccion = COLECCIONES[self.clave['tipo_beneficiario']]
-        codigo = self.clave['codigo_beneficiario']
-        if db[coleccion].find_one({'_id': codigo}, {'_id': 1}) is None:
+        if not existe_beneficiario(db, self.clave):
             return False
+        self.estado_plazo = self.clasificar_plazo(
+            db, self.clave['anio'], self.documento['fecha_entrega']
+        )
         db[self.coleccion].insert_one({'_id': self.clave, **self.documento})
         return True
 
@@ -85,7 +94,19 @@ class DocumentoInversion:
             return None
         datos = datos_json(documento)
         datos['detalle'] = [datos_json(linea) for linea in documento['detalle']]
+        datos['estado_plazo'] = cls.clasificar_plazo(db, anio, documento['fecha_entrega'])
         return datos
+
+    @classmethod
+    def clasificar_plazo(cls, db, anio, fecha_entrega):
+        inicio, fin = cls.campos_plazo
+        parametros = db.parametros.find_one({'_id': anio}, {inicio: 1, fin: 1})
+        if parametros is None:
+            return 'sin_parametros'
+        # Las fechas AAAA-MM-DD se pueden comparar directamente.
+        if parametros[inicio] <= fecha_entrega <= parametros[fin]:
+            return 'en_plazo'
+        return 'fuera_de_plazo'
 
     @staticmethod
     def leer_detalle(datos):

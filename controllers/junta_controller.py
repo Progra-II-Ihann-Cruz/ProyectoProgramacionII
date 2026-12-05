@@ -50,8 +50,8 @@ def preparar_junta(datos):
     cantidad = datos.get('cantidad_alumnos')
     if type(anio) is not int or not 1000 <= anio <= 9999:
         raise ValueError('El año de matrícula debe ser un entero de cuatro dígitos.')
-    if type(cantidad) is not int or cantidad < 0:
-        raise ValueError('La cantidad de alumnos debe ser un entero no negativo.')
+    if type(cantidad) is not int or not 0 <= cantidad < 2**63:
+        raise ValueError('La cantidad de alumnos debe ser un entero no negativo válido.')
 
     return Junta(datos['codigo'], datos['nombre'], datos['personeria'],
                   datos['vencimiento'], datos['distrito'], datos['ubicacion'],
