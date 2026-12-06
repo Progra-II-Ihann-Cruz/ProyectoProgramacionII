@@ -15,6 +15,9 @@ class Formulario(ttk.Frame):
         self.entradas = []
 
         ttk.Label(self, text=nombre, font=("Arial", 16, "bold")).pack(anchor="w")
+        self.etiqueta_estado = ttk.Label(self)
+        self.etiqueta_estado.pack(anchor="w", pady=(4, 0))
+
         self.pestanas = ttk.Notebook(self)
         self.pestanas.pack(fill="both", expand=True, pady=12)
 
@@ -94,6 +97,9 @@ class Formulario(ttk.Frame):
         self.clave_cargada = clave
         cargado = clave is not None
 
+        self.etiqueta_estado.configure(
+            text=f"Editando: {clave}" if cargado else "Nuevo registro"
+        )
         self.entradas[0][2].configure(state="readonly" if cargado else "normal")
         self.boton_guardar.configure(state="disabled" if cargado else "normal")
         self.boton_modificar.configure(state="normal" if cargado else "disabled")
