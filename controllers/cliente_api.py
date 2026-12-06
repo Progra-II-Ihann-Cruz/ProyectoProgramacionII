@@ -1,5 +1,6 @@
 import json
 from urllib.error import HTTPError, URLError
+from urllib.parse import quote
 from urllib.request import Request, urlopen
 
 
@@ -7,49 +8,73 @@ class ClienteAPI:
     def __init__(self, url_base):
         self.url_base = url_base.rstrip("/")
 
-    def guardar(self, ruta, datos):
+    def solicitar(self, metodo, ruta, clave=None, datos=None):
+        url = self.url_base + ruta
+        if clave is not None:
+            url += "/" + quote(str(clave), safe="")
+
         solicitud = Request(
-            self.url_base + ruta,
-            data=json.dumps(datos, ensure_ascii=False).encode("utf-8"),
+            url,
+            data=(
+                json.dumps(datos, ensure_ascii=False).encode("utf-8")
+                if datos is not None
+                else None
+            ),
             headers={
                 "Content-Type": "application/json",
                 "Accept": "application/json",
             },
-            method="POST",
+            method=metodo,
         )
 
         try:
-            with urlopen(solicitud, timeout=5) as respuesta:
-                tipo = respuesta.headers.get_content_type()
-                if respuesta.status != 204 and tipo != "application/json" and not tipo.endswith("+json"):
-                    raise ValueError("La ruta respondió con un formato distinto a JSON.")
-                cuerpo = respuesta.read()
-        except HTTPError as exc:
-            with exc:
-                detalle = self._mensaje_error(exc.read())
-            raise ValueError(detalle or f"La API respondió HTTP {exc.code}.") from exc
-        except (URLError, OSError) as exc:
-            raise ValueError(
-                "No se pudo conectar con la API. Revisá la dirección y el servidor."
-            ) from exc
-
-        if cuerpo:
+            with urlopen(solicitud, timeout=7) as respuesta:
+                if respuesta.status == 204:
+                    return None
+                return json.load(respuesta)
+        except HTTPError as error:
             try:
-                resultado = json.loads(cuerpo)
-            except ValueError as exc:
-                raise ValueError("La API devolvió un JSON inválido.") from exc
+                with error:
+                    detalle = json.load(error)
+            except ValueError:
+                detalle = {}
 
-            if isinstance(resultado, dict) and resultado.get("error"):
-                raise ValueError(str(resultado["error"]))
+            mensaje = None
+            if isinstance(detalle, dict):
+                mensaje = detalle.get("mensaje") or detalle.get("error")
+            elif isinstance(detalle, str):
+                mensaje = detalle
 
-    @staticmethod
-    def _mensaje_error(cuerpo):
-        try:
-            respuesta = json.loads(cuerpo)
-        except ValueError:
-            return None
+            raise ValueError(mensaje or f"La API respondió HTTP {error.code}.") from error
+        except (URLError, OSError) as error:
+            raise ValueError(
+                "No se pudo conectar con la API. Revisá que api.py esté iniciado."
+            ) from error
+        except ValueError as error:
+            raise ValueError("La API devolvió una respuesta inválida.") from error
 
-        if isinstance(respuesta, dict):
-            return respuesta.get("error") or respuesta.get("mensaje") or respuesta.get("message")
+    def guardar(self, ruta, datos):
+        return self.solicitar("POST", ruta, datos=datos)
 
-        return respuesta if isinstance(respuesta, str) else None
+
+class ClienteDemo:
+    def __init__(self):
+        self.registros = {}
+
+    def solicitar(self, metodo, ruta, clave=None, datos=None):
+        if metodo == "POST":
+            clave = str(datos.get("codigo", datos.get("personeria_juridica", datos.get("anio"))))
+            if (ruta, clave) in self.registros:
+                raise ValueError("Ya existe un registro con ese identificador.")
+
+            self.registros[ruta, clave] = datos.copy()
+            return datos
+
+        identificador = (ruta, str(clave))
+        if identificador not in self.registros:
+            raise ValueError("No se encontró ese registro.")
+
+        if metodo == "PUT":
+            self.registros[identificador] = datos.copy()
+
+        return self.registros[identificador].copy()
