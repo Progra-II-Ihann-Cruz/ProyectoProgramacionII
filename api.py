@@ -1,21 +1,32 @@
-
-from flask import Flask, jsonify, abort, make_response
+from flask import Flask, jsonify, make_response
 from flask_cors import CORS
-from pymongo.errors import PyMongoError
 
-from controllers.junta_controller import consultar_junta, consultar_juntas, registrar_junta
 from controllers.distribucion_controller import evaluar_distribucion
-from database.conexion import contextDB
-
+from routes.beneficios import beneficios
+from routes.distribuciones import distribuciones
+from routes.documentos_inversion import documentos_inversion
+from routes.estado import estado
+from routes.hogares import hogares
+from routes.instituciones import instituciones
+from routes.juntas import juntas
+from routes.parametros import parametros
 
 
 app = Flask(__name__)
 CORS(app)
-app.add_url_rule('/api/juntas', view_func=registrar_junta, methods=['POST'])
-app.add_url_rule('/api/juntas', view_func=consultar_juntas, methods=['GET'])
-app.add_url_rule('/api/juntas/<string:codigo>', view_func=consultar_junta, methods=['GET'])
-app.add_url_rule('/api/distribucion/evaluar', view_func=evaluar_distribucion, methods=['POST'])
 
+app.register_blueprint(estado)
+app.register_blueprint(juntas)
+app.register_blueprint(instituciones)
+app.register_blueprint(hogares)
+app.register_blueprint(parametros)
+app.register_blueprint(beneficios)
+app.register_blueprint(documentos_inversion)
+app.register_blueprint(distribuciones)
+
+app.add_url_rule(
+    '/api/distribucion/evaluar', view_func=evaluar_distribucion, methods=['POST']
+)
 
 
 @app.errorhandler(503)
@@ -24,32 +35,6 @@ def servicio_no_disponible(error):
         'estado': 'error',
         'mensaje': 'No se pudo conectar con MongoDB.'
     }), 503)
-
-
-
-@app.route('/api/estado', methods=['GET'])
-def estado_api():
-    data = {
-        'estado': 'ok',
-        'mensaje': 'La API está funcionando.'
-    }
-    return jsonify(data), 200
-
-
-@app.route('/api/estado/bd', methods=['GET'])
-def estado_bd():
-    try:
-        db = contextDB()
-        db.command('ping')
-        data = {
-            'estado': 'ok',
-            'mensaje': 'Conexión con MongoDB exitosa.'
-        }
-    except PyMongoError as expc:
-        print(expc)
-        abort(503)
-
-    return jsonify(data), 200
 
 
 if __name__ == '__main__':
