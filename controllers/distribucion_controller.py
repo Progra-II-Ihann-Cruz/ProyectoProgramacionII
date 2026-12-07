@@ -1,6 +1,14 @@
 from flask import jsonify, request
 
-from services.distribucion_service import generar_resultados
+from services.distribucion_service import calcular_distribucion, generar_resultados
+
+
+def calcular_fondos():
+    datos = request.get_json(silent=True)
+    try:
+        return jsonify(calcular_distribucion(datos)), 200
+    except ValueError as error:
+        return jsonify({'estado': 'error', 'mensaje': str(error)}), 400
 
 
 def evaluar_distribucion():

@@ -4,7 +4,7 @@ from flask_cors import CORS
 from pymongo.errors import PyMongoError
 
 from controllers.junta_controller import consultar_junta, consultar_juntas, registrar_junta
-from controllers.distribucion_controller import evaluar_distribucion
+from controllers.distribucion_controller import calcular_fondos, evaluar_distribucion
 from database.conexion import contextDB
 
 
@@ -15,6 +15,7 @@ app.add_url_rule('/api/juntas', view_func=registrar_junta, methods=['POST'])
 app.add_url_rule('/api/juntas', view_func=consultar_juntas, methods=['GET'])
 app.add_url_rule('/api/juntas/<string:codigo>', view_func=consultar_junta, methods=['GET'])
 app.add_url_rule('/api/distribucion/evaluar', view_func=evaluar_distribucion, methods=['POST'])
+app.add_url_rule('/api/distribucion/calcular', view_func=calcular_fondos, methods=['POST'])
 
 
 
