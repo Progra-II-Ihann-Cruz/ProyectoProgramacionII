@@ -3,6 +3,7 @@ from models.documento_inversion import DocumentoInversion, monto, texto
 
 class PlanInversion(DocumentoInversion):
     coleccion = 'planes_inversion'
+    campos_plazo = ('inicio_plan', 'fin_plan')
 
     def __init__(self, datos):
         super().__init__(datos)

@@ -134,8 +134,23 @@ Los montos se envían y se consultan como texto decimal en colones.
 Estos ejemplos usan montos y líneas de los dos Excel de Esparza. El código,
 el año indicado y las fechas de entrega son datos para probar el contrato.
 Reemplazá el código por el de una junta que exista en tu base. La lectura
-del Excel y la comparación de la fecha de entrega con los parámetros se
-conectarán cuando se integre la carga.
+del Excel se conectará cuando se integre la carga.
+
+El POST y el GET devuelven `estado_plazo`. Se compara `fecha_entrega` con
+el intervalo de planes o liquidaciones configurado en `/api/parametros/<anio>`
+para el año del documento. Los dos extremos se incluyen y las fechas de
+apertura y cierre pueden caer en un año calendario distinto del presupuestario.
+
+| Estado | Significado |
+|---|---|
+| `en_plazo` | La fecha de entrega está entre la apertura y el cierre. |
+| `fuera_de_plazo` | La fecha está antes de la apertura o después del cierre. |
+| `sin_parametros` | Todavía no hay un calendario para el año del documento. |
+
+El POST conserva los documentos fuera de plazo para que la evaluación pueda
+explicar el rechazo. El estado se calcula también al consultar, con el
+calendario vigente. Este campo describe la fecha de entrega. La decisión
+final de elegibilidad se registra por separado.
 
 ### Plan de inversión
 
@@ -183,6 +198,38 @@ y `GET /api/liquidaciones/junta/2025/JUN-PRUEBA-001`. El POST devuelve `201` y
 las claves `tipo_beneficiario`, `codigo_beneficiario` y `anio`. Si el
 beneficiario no existe, devuelve `404`. Un documento repetido devuelve `409`.
 
+## Resultados de distribución
+
+| Método | Ruta | Operación |
+|---|---|---|
+| POST | `/api/distribuciones` | Guarda un resultado ya calculado. |
+| GET | `/api/distribuciones/<anio>` | Lista los resultados de ese año. |
+| GET | `/api/distribuciones/<tipo>/<anio>/<codigo>` | Consulta el resultado de un beneficiario. |
+
+La API guarda la decisión y los montos que recibe del módulo de distribución.
+Usa la misma clave de tipo, código y año que los documentos. Se guarda un
+resultado por combinación. Un resultado repetido devuelve `409` y un
+beneficiario inexistente devuelve `404`.
+
+Ejemplo de un rechazo de prueba:
+
+```json
+{
+  "tipo_beneficiario": "junta",
+  "codigo_beneficiario": "JUN-PRUEBA-001",
+  "anio": 2025,
+  "elegible": false,
+  "monto_solicitado": "4750000.00",
+  "monto_otorgado": "0.00",
+  "motivos_rechazo": ["El plan fue presentado fuera del plazo"]
+}
+```
+
+Para un rechazo, enviá al menos un motivo y monto otorgado cero. Si no hay
+plan del cual obtener el monto solicitado, ese monto puede ser `null`. Para
+un resultado elegible, enviá el monto solicitado y dejá los motivos vacíos.
+Los montos se envían y devuelven en texto decimal.
+
 ## Respuestas
 
 | Código | Significado |
@@ -193,3 +240,32 @@ beneficiario no existe, devuelve `404`. Un documento repetido devuelve `409`.
 | `404` | El código o año consultado no existe. |
 | `409` | Ya existe un registro con ese identificador. |
 | `503` | MongoDB no está disponible para la operación. |
+
+## Evaluación provisional de distribución
+
+`POST /api/distribucion/evaluar` recibe un objeto con una lista `solicitudes`.
+Cada solicitud contiene `codigo`, `nombre` y una lista no vacía `requisitos`;
+cada requisito contiene `nombre` y `cumple` (booleano JSON).
+
+```json
+{
+  "solicitudes": [
+    {
+      "codigo": "SOL-001",
+      "nombre": "Asociación Ejemplo",
+      "requisitos": [
+        {"nombre": "Documentación completa", "cumple": true},
+        {"nombre": "Inscripción vigente", "cumple": true}
+      ]
+    }
+  ]
+}
+```
+
+La respuesta incluye `resumen`, `elegibilidad` y `rechazos`. Una solicitud es
+elegible cuando sus datos están completos y todos sus requisitos tienen
+`cumple: true`. Las solicitudes con datos faltantes o requisitos incumplidos se
+devuelven en `rechazos`, con una lista de motivos. Estas reglas son provisionales:
+no se han definido umbrales ni criterios propios del programa de beneficios.
+
+Este endpoint clasifica los requisitos que recibe y devuelve los motivos. No calcula montos ni guarda resultados. El guardado y la consulta en MongoDB se hacen por separado mediante las rutas de /api/distribuciones.

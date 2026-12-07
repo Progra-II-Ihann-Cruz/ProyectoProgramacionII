@@ -1,7 +1,9 @@
 from flask import Flask, jsonify, make_response
 from flask_cors import CORS
 
+from controllers.distribucion_controller import evaluar_distribucion
 from routes.beneficios import beneficios
+from routes.distribuciones import distribuciones
 from routes.documentos_inversion import documentos_inversion
 from routes.estado import estado
 from routes.hogares import hogares
@@ -20,6 +22,11 @@ app.register_blueprint(hogares)
 app.register_blueprint(parametros)
 app.register_blueprint(beneficios)
 app.register_blueprint(documentos_inversion)
+app.register_blueprint(distribuciones)
+
+app.add_url_rule(
+    '/api/distribucion/evaluar', view_func=evaluar_distribucion, methods=['POST']
+)
 
 
 @app.errorhandler(503)

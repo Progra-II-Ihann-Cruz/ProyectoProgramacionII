@@ -13,8 +13,8 @@ class Campo:
 
 
 DATOS_GENERALES = (
-    Campo("nombre", "Nombre de la entidad"),
     Campo("personeria_juridica", "Número de personería jurídica"),
+    Campo("nombre", "Nombre de la entidad"),
     Campo("vencimiento_personeria", "Vence la personería (AAAA-MM-DD)", "fecha"),
     Campo("distrito", "Distrito"),
     Campo("ubicacion", "Ubicación"),
@@ -43,13 +43,34 @@ def datos_entidad(incluir_correo=False):
     return ("Entidad", campos)
 
 
+ENTIDAD = ("Entidad", (
+    Campo("codigo", "Código"),
+    Campo("nombre", "Nombre de la entidad"),
+    Campo("personeria", "Número de personería jurídica"),
+    Campo("vencimiento", "Vence la personería (AAAA-MM-DD)", "fecha"),
+    Campo("distrito", "Distrito"),
+    Campo("ubicacion", "Ubicación"),
+))
+
+CONTACTO = ("Contacto", (
+    Campo("telefonos", "Teléfonos separados por comas", "lista"),
+    Campo("correos", "Correos separados por comas", "lista"),
+))
+
+CUENTAS_JUNTA = ("Cuenta corriente", (
+    Campo("cuentas", "Cuentas (banco | número)", "cuentas"),
+))
+
 DIRECTIVA = (contacto("presidente"), contacto("tesorero"))
 
 FORMULARIOS = {
     "Juntas": (
-        ("Entidad", (Campo("codigo", "Código de junta"),) + DATOS_GENERALES),
-        BANCO,
-        ("Director", (Campo("nombre_director", "Nombre completo"),)),
+        ENTIDAD,
+        CONTACTO,
+        CUENTAS_JUNTA,
+        ("Dirección", (
+            Campo("director", "Nombre del director"),
+        )),
         ("Matrícula", (
             Campo("anio_matricula", "Año de matrícula", "anio"),
             Campo("cantidad_alumnos", "Cantidad de alumnos", "entero"),
@@ -95,6 +116,28 @@ FORMULARIOS = {
 
 def convertir(campo, valor):
     valor = valor.strip()
+
+    if campo.tipo == "lista":
+        return [dato.strip() for dato in valor.split(",") if dato.strip()]
+
+    if campo.tipo == "cuentas":
+        cuentas = []
+        for dato in valor.split(","):
+            banco, separador, numero = dato.partition("|")
+            if not separador or not banco.strip() or not numero.strip():
+                raise ValueError(
+                    "Escribí cada cuenta como banco | número. "
+                    "Separá las cuentas con comas."
+                )
+            cuentas.append({
+                "banco": banco.strip(),
+                "numero_cuenta": numero.strip(),
+            })
+        return cuentas
+
+    if campo.clave in ("codigo", "personeria_juridica") and ("/" in valor or valor in (".", "..")):
+        raise ValueError("Revisá el identificador.")
+
     if not valor:
         raise ValueError(f"Completá «{campo.etiqueta}».")
 
@@ -147,3 +190,17 @@ def validar_periodos(datos):
             raise ValueError(
                 f"La fecha inicial del {documento} debe ser anterior o igual a la fecha límite."
             )
+
+def mostrar_valor(campo, valor):
+    if valor is None:
+        return ""
+
+    if campo.tipo == "lista":
+        return ", ".join(valor)
+
+    if campo.tipo == "cuentas":
+        return ", ".join(
+            f"{cuenta['banco']} | {cuenta['numero_cuenta']}" for cuenta in valor
+        )
+
+    return str(valor)

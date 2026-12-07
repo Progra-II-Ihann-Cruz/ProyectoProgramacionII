@@ -63,7 +63,7 @@ def cargar_excel(ventana, cliente, tipo, demo):
         if referencia is not None:
             instituciones = (
                 [{"codigo": "3-000-000001", "nombre": "Institución de prueba"}]
-                if demo else cliente.consultar("/api/instituciones")
+                if demo else cliente.solicitar("GET", "/api/instituciones")
             )
             if not isinstance(instituciones, list) or any(
                 not isinstance(registro, dict)

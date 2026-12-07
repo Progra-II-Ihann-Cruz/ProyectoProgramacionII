@@ -14,7 +14,7 @@ class VistaCargaExcelTest(TestCase):
         ruta = Path(carpeta.name) / "plan.xlsx"
         libro_municipal(PLAN).save(ruta)
         self.cliente = Mock()
-        self.cliente.consultar.return_value = [{
+        self.cliente.solicitar.return_value = [{
             "codigo": METADATOS["codigo_beneficiario"], "nombre": "Casa de la Cultura"
         }]
         self.dialogo = self.enterContext(patch("views.carga_excel.DialogoMunicipal", create=True))
@@ -25,7 +25,7 @@ class VistaCargaExcelTest(TestCase):
 
     def test_guarda_con_codigo_registrado_y_no_con_el_del_excel(self):
         cargar_excel(None, self.cliente, PLAN, False)
-        self.cliente.consultar.assert_called_once_with("/api/instituciones")
+        self.cliente.solicitar.assert_called_once_with("GET", "/api/instituciones")
         ruta, datos = self.cliente.guardar.call_args.args
         self.assertEqual(ruta, "/api/planes-inversion")
         self.assertEqual(datos["codigo_beneficiario"], METADATOS["codigo_beneficiario"])

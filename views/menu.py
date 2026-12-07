@@ -4,26 +4,13 @@ import tkinter as tk
 from functools import partial
 from tkinter import ttk
 
-from controllers import (
-    beneficio_controller,
-    hogar_controller,
-    institucion_controller,
-    junta_vista_controller as junta_controller,
-    parametro_controller,
-)
 from controllers.cliente_api import ClienteAPI
-from views.carga_excel import agregar_carga_excel
+from controllers.datos_maestros_vista import RUTAS, enviar_formulario
 from views.campos import FORMULARIOS
+from views.carga_excel import agregar_carga_excel
 from views.formulario import Formulario
+from views.resultados import PantallaDistribucion, PantallaLiquidaciones
 
-
-CONTROLADORES = {
-    "Juntas": junta_controller.guardar,
-    "Instituciones": institucion_controller.guardar,
-    "Hogares": hogar_controller.guardar,
-    "Parámetros": parametro_controller.guardar,
-    "Beneficio anual": beneficio_controller.guardar,
-}
 
 FONDO = "#15171C"
 LATERAL = "#101217"
@@ -65,13 +52,35 @@ def configurar_tema(ventana):
     estilo.configure("Demo.TLabel", foreground=SECUNDARIO)
 
     estilo.configure(
+        "Treeview",
+        background=CAMPO,
+        fieldbackground=CAMPO,
+        foreground=TEXTO,
+        rowheight=27,
+    )
+    estilo.configure("Treeview.Heading", background=LATERAL, foreground=TEXTO)
+    estilo.map(
+        "Treeview",
+        background=[("selected", AZUL)],
+        foreground=[("selected", "#FFFFFF")],
+    )
+
+    estilo.configure(
         "TButton",
         background=AZUL,
         foreground="#FFFFFF",
         bordercolor=AZUL,
         padding=(16, 8),
     )
-    estilo.map("TButton", background=[("pressed", "#1F45A5"), ("active", "#3468E0")])
+    estilo.map(
+        "TButton",
+        background=[
+            ("disabled", CAMPO),
+            ("pressed", "#1F45A5"),
+            ("active", "#3468E0"),
+        ],
+        foreground=[("disabled", SECUNDARIO)],
+    )
 
     estilo.configure(
         "Navegacion.TButton",
@@ -111,7 +120,12 @@ def configurar_tema(ventana):
     estilo.configure(
         "TEntry", fieldbackground=CAMPO, insertcolor=TEXTO, padding=(8, 6)
     )
-    estilo.map("TEntry", bordercolor=[("focus", AZUL_CLARO)])
+    estilo.map(
+        "TEntry",
+        fieldbackground=[("readonly", CAMPO)],
+        bordercolor=[("focus", AZUL_CLARO)],
+    )
+
     estilo.configure(
         "TCombobox",
         fieldbackground=CAMPO,
@@ -127,11 +141,6 @@ def configurar_tema(ventana):
         selectforeground=[("readonly", TEXTO)],
         bordercolor=[("focus", AZUL_CLARO)],
     )
-
-
-class ValidacionDemo:
-    def guardar(self, ruta, datos):
-        """Recibe el formulario validado en modo de prueba."""
 
 
 class Menu(ttk.Frame):
@@ -156,30 +165,45 @@ class Menu(ttk.Frame):
         if modo_demo:
             ttk.Label(
                 contenido,
-                text="Modo de prueba · sin guardar en la base",
+                text="Modo de prueba · registros temporales",
                 style="Demo.TLabel",
             ).grid(row=0, column=0, sticky="e", padx=16)
 
         for nombre, grupos in FORMULARIOS.items():
-            boton = ttk.Button(
-                lateral,
-                text=nombre,
-                style="Navegacion.TButton",
-                command=partial(self.mostrar, nombre),
-            )
-            boton.pack(fill="x", pady=3)
-            self.botones[nombre] = boton
-
-            guardar = partial(CONTROLADORES[nombre], cliente)
+            guardar = partial(enviar_formulario, RUTAS[nombre], cliente)
             formulario = Formulario(contenido, nombre, grupos, guardar, modo_demo)
-            formulario.grid(row=1, column=0, sticky="nsew")
-            self.formularios[nombre] = formulario
+            self.agregar_pantalla(lateral, nombre, formulario)
+
+        self.agregar_pantalla(
+            lateral,
+            "Distribución",
+            PantallaDistribucion(contenido, cliente, modo_demo),
+        )
+        self.agregar_pantalla(
+            lateral,
+            "Resumen de liquidación",
+            PantallaLiquidaciones(contenido, cliente, modo_demo),
+        )
 
         agregar_carga_excel(lateral, cliente, modo_demo)
         self.mostrar("Juntas")
 
+    def agregar_pantalla(self, lateral, nombre, formulario):
+        boton = ttk.Button(
+            lateral,
+            text=nombre,
+            style="Navegacion.TButton",
+            command=partial(self.mostrar, nombre),
+        )
+        boton.pack(fill="x", pady=3)
+        self.botones[nombre] = boton
+
+        formulario.grid(row=1, column=0, sticky="nsew")
+        self.formularios[nombre] = formulario
+
     def mostrar(self, nombre):
         self.formularios[nombre].tkraise()
+
         for seccion, boton in self.botones.items():
             if seccion == nombre:
                 boton.configure(style="Activa.Navegacion.TButton")
@@ -189,12 +213,12 @@ class Menu(ttk.Frame):
 
 def iniciar(url_api=None, modo_demo=False):
     url_api = url_api or os.getenv("CALDERA_API", "http://127.0.0.1:5000")
-    cliente = ValidacionDemo() if modo_demo else ClienteAPI(url_api)
+    cliente = ClienteAPI(url_api)
 
     ventana = tk.Tk()
     ventana.title("Ley Caldera")
-    ventana.geometry("960x560")
-    ventana.minsize(820, 460)
+    ventana.geometry("1020x630")
+    ventana.minsize(900, 550)
     configurar_tema(ventana)
     Menu(ventana, cliente, modo_demo)
     ventana.mainloop()
@@ -205,7 +229,9 @@ if __name__ == "__main__":
         description="Menú de datos maestros de Ley Caldera"
     )
     opciones.add_argument(
-        "--demo", action="store_true", help="Valida formularios sin guardar registros"
+        "--demo",
+        action="store_true",
+        help="Usa registros temporales para probar la ventana",
     )
     opciones.add_argument("--api", help="Dirección base de la API del grupo")
     argumentos = opciones.parse_args()
