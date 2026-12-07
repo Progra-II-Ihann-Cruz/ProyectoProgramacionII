@@ -8,14 +8,20 @@ class ClienteAPI:
         self.url_base = url_base.rstrip("/")
 
     def guardar(self, ruta, datos):
+        self._solicitar("POST", ruta, datos)
+
+    def consultar(self, ruta):
+        return self._solicitar("GET", ruta)
+
+    def _solicitar(self, metodo, ruta, datos=None):
         solicitud = Request(
             self.url_base + ruta,
-            data=json.dumps(datos, ensure_ascii=False).encode("utf-8"),
+            data=json.dumps(datos, ensure_ascii=False).encode("utf-8") if datos is not None else None,
             headers={
                 "Content-Type": "application/json",
                 "Accept": "application/json",
             },
-            method="POST",
+            method=metodo,
         )
 
         try:
@@ -41,6 +47,7 @@ class ClienteAPI:
 
             if isinstance(resultado, dict) and resultado.get("error"):
                 raise ValueError(str(resultado["error"]))
+            return resultado
 
     @staticmethod
     def _mensaje_error(cuerpo):
