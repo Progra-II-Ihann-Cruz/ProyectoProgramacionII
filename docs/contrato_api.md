@@ -269,3 +269,93 @@ devuelven en `rechazos`, con una lista de motivos. Estas reglas son provisionale
 no se han definido umbrales ni criterios propios del programa de beneficios.
 
 Este endpoint clasifica los requisitos que recibe y devuelve los motivos. No calcula montos ni guarda resultados. El guardado y la consulta en MongoDB se hacen por separado mediante las rutas de /api/distribuciones.
+
+## Cálculo de distribución en pruebas
+
+`POST /api/distribucion/calcular` recibe el presupuesto y el padrón por JSON.
+Devuelve la asignación calculada. La lectura y el guardado en MongoDB quedan
+pendientes.
+
+El presupuesto se divide por defecto en 50% juntas, 15% hogares y 35%
+instituciones. Los porcentajes pueden enviarse en `porcentajes`, pero siempre
+deben sumar 100.
+
+Cada beneficiario requiere `codigo`, `nombre` y una comprobación positiva del
+período anterior mediante `periodo_anterior_liquidado: true` o mediante
+`liquidacion_anterior: {"estado": "liquidada"}`. También se validan requisitos,
+vencimiento y datos propios de la categoría.
+
+```json
+{
+  "presupuesto": 100000,
+  "fecha_evaluacion": "2026-12-07",
+  "juntas": [{
+    "codigo": "J-001", "nombre": "Junta A", "cantidad_alumnos": 250,
+    "vencimiento": "2027-12-31", "periodo_anterior_liquidado": true
+  }],
+  "hogares": [{
+    "codigo": "H-001", "nombre": "Hogar A", "peso_excel": 1.5,
+    "periodo_anterior_liquidado": true
+  }],
+  "instituciones": [{
+    "codigo": "I-001", "nombre": "Institución A",
+    "periodo_anterior_liquidado": true
+  }]
+}
+```
+
+Las juntas se ponderan por `cantidad_alumnos`. Los hogares se ponderan por
+`peso_excel`, `monto_excel` o `puntaje_excel`; ese valor debe venir del Excel
+oficial. Las instituciones se reparten equitativamente cuando faltan `peso` o
+`porcentaje`. Las reglas definitivas de hogares e instituciones quedan
+pendientes de validación.
+
+Si una categoría queda sin beneficiarios con peso válido, su fondo queda
+pendiente dentro de esa categoría. `pendiente_por_tipo` detalla esos importes
+y `resumen.pendiente_asignar` indica su total. El campo
+`resumen.sobrante_redistribuido` se conserva con valor `"0.00"`.
+
+La respuesta contiene `fondos_por_tipo`, `asignaciones`, `rechazos` con motivos
+automáticos y un `resumen`.
+
+### Calcular juntas con datos de MongoDB
+
+`POST /api/distribucion/juntas/calcular` consulta los registros guardados y
+calcula el 50% del beneficio anual para las juntas. Enviá solo el año
+presupuestario en el Body.
+
+```json
+{"anio": 2025}
+```
+
+La API usa la matrícula registrada, verifica la vigencia de la personería
+en la fecha del cálculo y comprueba dos entregas:
+
+- El plan de inversión corresponde al año solicitado. Se coteja con los
+  parámetros de ese año.
+- La liquidación corresponde al año anterior. Se coteja con los parámetros
+  de ese año anterior.
+
+El `200 OK` devuelve `fondo_juntas`, `asignaciones` con el monto solicitado y
+el calculado, `rechazos` con sus motivos y `resumen.pendiente_asignar` si
+ninguna junta puede recibir el fondo. El cálculo consulta MongoDB en modo
+de solo lectura.
+
+`POST /api/distribucion/juntas/guardar` recibe el mismo JSON. Recalcula y
+guarda todas las asignaciones y todos los rechazos juntos en
+`distribuciones_juntas`, con el año como `_id`. Devuelve `200 OK` e indica
+cuántas filas guardó en `resultados_guardados`. Al repetirlo, se actualiza
+el reparto calculado de ese año. Si el año ya tiene resultados de juntas
+registrados individualmente mediante `POST /api/distribuciones`, responde
+`409` y conserva esos registros.
+
+El menú y Postman consultan los resultados calculados con las rutas
+`GET /api/distribuciones/<anio>` y
+`GET /api/distribuciones/junta/<anio>/<codigo>`.
+
+| Estado | Caso |
+|---|---|
+| `400` | El año falta o no es un entero de cuatro dígitos. |
+| `404` | Falta el beneficio anual. |
+| `409` | Faltan los parámetros del año solicitado o del anterior. |
+| `503` | Falló la consulta a MongoDB. |

@@ -12,7 +12,7 @@ Student......: Ihann Cruz Rosales; Kener Rivas Amador
 from flask import Flask, jsonify, make_response
 from flask_cors import CORS
 
-from controllers.distribucion_controller import evaluar_distribucion
+from controllers.distribucion_controller import calcular_fondos, evaluar_distribucion
 from routes.beneficios import beneficios
 from routes.distribuciones import distribuciones
 from routes.documentos_inversion import documentos_inversion
@@ -37,6 +37,10 @@ app.register_blueprint(distribuciones)
 
 app.add_url_rule(
     '/api/distribucion/evaluar', view_func=evaluar_distribucion, methods=['POST']
+)
+
+app.add_url_rule(
+    '/api/distribucion/calcular', view_func=calcular_fondos, methods=['POST']
 )
 
 

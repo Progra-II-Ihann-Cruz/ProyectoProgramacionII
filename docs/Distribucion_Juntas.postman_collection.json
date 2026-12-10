@@ -1,0 +1,654 @@
+{
+  "info": {
+    "name": "Ley Caldera | Distribución de juntas",
+    "description": "Prueba de integración con MongoDB. Usá una base de pruebas y ejecutá la colección en orden. Por defecto usa 2087 como año del reparto y 2086 para las liquidaciones anteriores. Consultá 2087, tipo Juntas, en el menú. Para otro conjunto de prueba, cambiá anio y los tres códigos. La colección agrega datos ficticios y reemplaza únicamente el reparto calculado de su año.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:5000",
+      "type": "string"
+    },
+    {
+      "key": "anio",
+      "value": "2087",
+      "type": "string"
+    },
+    {
+      "key": "junta_a",
+      "value": "JUN-REPARTO-2087-A",
+      "type": "string"
+    },
+    {
+      "key": "junta_b",
+      "value": "JUN-REPARTO-2087-B",
+      "type": "string"
+    },
+    {
+      "key": "junta_c",
+      "value": "JUN-REPARTO-2087-C",
+      "type": "string"
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const anio = Number(pm.collectionVariables.get(\"anio\"));",
+          "if (!Number.isInteger(anio) || anio < 1002 || anio > 9998) throw new Error(\"Usá un año entre 1002 y 9998.\");",
+          "pm.variables.set(\"anterior\", String(anio - 1));",
+          "pm.variables.set(\"dos_antes\", String(anio - 2));",
+          "pm.variables.set(\"siguiente\", String(anio + 1));"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "01 · Conexión a MongoDB",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/estado/bd"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 · Registrar junta A",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/juntas",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"codigo\": \"{{junta_a}}\",\n  \"nombre\": \"Junta reparto A\",\n  \"personeria\": \"3-000-008940\",\n  \"vencimiento\": \"9998-12-31\",\n  \"distrito\": \"Puntarenas\",\n  \"ubicacion\": \"Datos de prueba\",\n  \"telefonos\": [\n    \"2000-0001\"\n  ],\n  \"correos\": [\n    \"junta@example.com\"\n  ],\n  \"cuentas\": [\n    {\n      \"banco\": \"Banco de prueba\",\n      \"numero_cuenta\": \"000123\"\n    }\n  ],\n  \"director\": \"Director de prueba\",\n  \"anio_matricula\": {{anio}},\n  \"cantidad_alumnos\": 100\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Guardado de datos de prueba\", () => { pm.expect(Boolean([201, 409].includes(pm.response.code))).to.equal(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 · Registrar junta B",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/juntas",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"codigo\": \"{{junta_b}}\",\n  \"nombre\": \"Junta reparto B\",\n  \"personeria\": \"3-000-008941\",\n  \"vencimiento\": \"9998-12-31\",\n  \"distrito\": \"Puntarenas\",\n  \"ubicacion\": \"Datos de prueba\",\n  \"telefonos\": [\n    \"2000-0001\"\n  ],\n  \"correos\": [\n    \"junta@example.com\"\n  ],\n  \"cuentas\": [\n    {\n      \"banco\": \"Banco de prueba\",\n      \"numero_cuenta\": \"000123\"\n    }\n  ],\n  \"director\": \"Director de prueba\",\n  \"anio_matricula\": {{anio}},\n  \"cantidad_alumnos\": 300\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Guardado de datos de prueba\", () => { pm.expect(Boolean([201, 409].includes(pm.response.code))).to.equal(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 · Registrar junta C",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/juntas",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"codigo\": \"{{junta_c}}\",\n  \"nombre\": \"Junta reparto C\",\n  \"personeria\": \"3-000-008942\",\n  \"vencimiento\": \"9998-12-31\",\n  \"distrito\": \"Puntarenas\",\n  \"ubicacion\": \"Datos de prueba\",\n  \"telefonos\": [\n    \"2000-0001\"\n  ],\n  \"correos\": [\n    \"junta@example.com\"\n  ],\n  \"cuentas\": [\n    {\n      \"banco\": \"Banco de prueba\",\n      \"numero_cuenta\": \"000123\"\n    }\n  ],\n  \"director\": \"Director de prueba\",\n  \"anio_matricula\": {{anio}},\n  \"cantidad_alumnos\": 200\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Guardado de datos de prueba\", () => { pm.expect(Boolean([201, 409].includes(pm.response.code))).to.equal(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 · Parámetros del año anterior",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/parametros",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"anio\": {{anterior}},\n  \"inicio_plan\": \"{{dos_antes}}-10-01\",\n  \"fin_plan\": \"{{dos_antes}}-10-31\",\n  \"inicio_liquidacion\": \"{{anio}}-01-01\",\n  \"fin_liquidacion\": \"{{anio}}-01-31\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Guardado de datos de prueba\", () => { pm.expect(Boolean([201, 409].includes(pm.response.code))).to.equal(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 · Parámetros del año del reparto",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/parametros",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"anio\": {{anio}},\n  \"inicio_plan\": \"{{anterior}}-10-01\",\n  \"fin_plan\": \"{{anterior}}-10-31\",\n  \"inicio_liquidacion\": \"{{siguiente}}-01-01\",\n  \"fin_liquidacion\": \"{{siguiente}}-01-31\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Guardado de datos de prueba\", () => { pm.expect(Boolean([201, 409].includes(pm.response.code))).to.equal(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 · Beneficio anual de ₡1.000",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/beneficios",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"anio\": {{anio}},\n  \"monto\": \"1000.00\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Guardado de datos de prueba\", () => { pm.expect(Boolean([201, 409].includes(pm.response.code))).to.equal(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 · Plan de junta A",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/planes-inversion",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tipo_beneficiario\": \"junta\",\n  \"codigo_beneficiario\": \"{{junta_a}}\",\n  \"anio\": {{anio}},\n  \"periodo\": \"{{anterior}} - {{anio}}\",\n  \"fecha_entrega\": \"{{anterior}}-10-15\",\n  \"descripcion\": \"Plan de prueba\",\n  \"monto_solicitado\": \"500.00\",\n  \"detalle\": [\n    {\n      \"descripcion\": \"Equipo de prueba\",\n      \"proveedor\": \"Proveedor de prueba\",\n      \"proforma\": \"PROF-001\",\n      \"cantidad\": 1,\n      \"precio_unitario\": \"500.00\",\n      \"subtotal\": \"500.00\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Guardado de datos de prueba\", () => { pm.expect(Boolean([201, 409].includes(pm.response.code))).to.equal(true); });",
+              "pm.test(\"Plazo del plan\", () => { pm.expect(Boolean(pm.response.code === 409 || pm.response.json().estado_plazo === \"en_plazo\")).to.equal(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 · Plan de junta B",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/planes-inversion",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tipo_beneficiario\": \"junta\",\n  \"codigo_beneficiario\": \"{{junta_b}}\",\n  \"anio\": {{anio}},\n  \"periodo\": \"{{anterior}} - {{anio}}\",\n  \"fecha_entrega\": \"{{anterior}}-10-15\",\n  \"descripcion\": \"Plan de prueba\",\n  \"monto_solicitado\": \"500.00\",\n  \"detalle\": [\n    {\n      \"descripcion\": \"Equipo de prueba\",\n      \"proveedor\": \"Proveedor de prueba\",\n      \"proforma\": \"PROF-001\",\n      \"cantidad\": 1,\n      \"precio_unitario\": \"500.00\",\n      \"subtotal\": \"500.00\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Guardado de datos de prueba\", () => { pm.expect(Boolean([201, 409].includes(pm.response.code))).to.equal(true); });",
+              "pm.test(\"Plazo del plan\", () => { pm.expect(Boolean(pm.response.code === 409 || pm.response.json().estado_plazo === \"en_plazo\")).to.equal(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 · Plan de junta C",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/planes-inversion",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tipo_beneficiario\": \"junta\",\n  \"codigo_beneficiario\": \"{{junta_c}}\",\n  \"anio\": {{anio}},\n  \"periodo\": \"{{anterior}} - {{anio}}\",\n  \"fecha_entrega\": \"{{anterior}}-11-01\",\n  \"descripcion\": \"Plan de prueba\",\n  \"monto_solicitado\": \"500.00\",\n  \"detalle\": [\n    {\n      \"descripcion\": \"Equipo de prueba\",\n      \"proveedor\": \"Proveedor de prueba\",\n      \"proforma\": \"PROF-001\",\n      \"cantidad\": 1,\n      \"precio_unitario\": \"500.00\",\n      \"subtotal\": \"500.00\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Guardado de datos de prueba\", () => { pm.expect(Boolean([201, 409].includes(pm.response.code))).to.equal(true); });",
+              "pm.test(\"Plazo del plan\", () => { pm.expect(Boolean(pm.response.code === 409 || pm.response.json().estado_plazo === \"fuera_de_plazo\")).to.equal(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 · Liquidación anterior de junta A",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/liquidaciones",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tipo_beneficiario\": \"junta\",\n  \"codigo_beneficiario\": \"{{junta_a}}\",\n  \"anio\": {{anterior}},\n  \"periodo\": \"{{dos_antes}} - {{anterior}}\",\n  \"fecha_entrega\": \"{{anio}}-01-15\",\n  \"descripcion\": \"Liquidación anterior de prueba\",\n  \"monto_otorgado\": \"100.00\",\n  \"monto_aplicado\": \"100.00\",\n  \"saldo_sin_usar\": \"0.00\",\n  \"detalle\": [\n    {\n      \"descripcion\": \"Materiales\",\n      \"proveedor\": \"Proveedor de prueba\",\n      \"factura\": \"FACT-001\",\n      \"monto_requerido\": \"100.00\",\n      \"monto_asignado\": \"100.00\",\n      \"monto_faltante\": \"0.00\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Guardado de datos de prueba\", () => { pm.expect(Boolean([201, 409].includes(pm.response.code))).to.equal(true); });",
+              "pm.test(\"Liquidación anterior en plazo\", () => { pm.expect(Boolean(pm.response.code === 409 || pm.response.json().estado_plazo === \"en_plazo\")).to.equal(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 · Liquidación anterior de junta B",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/liquidaciones",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tipo_beneficiario\": \"junta\",\n  \"codigo_beneficiario\": \"{{junta_b}}\",\n  \"anio\": {{anterior}},\n  \"periodo\": \"{{dos_antes}} - {{anterior}}\",\n  \"fecha_entrega\": \"{{anio}}-01-15\",\n  \"descripcion\": \"Liquidación anterior de prueba\",\n  \"monto_otorgado\": \"100.00\",\n  \"monto_aplicado\": \"100.00\",\n  \"saldo_sin_usar\": \"0.00\",\n  \"detalle\": [\n    {\n      \"descripcion\": \"Materiales\",\n      \"proveedor\": \"Proveedor de prueba\",\n      \"factura\": \"FACT-001\",\n      \"monto_requerido\": \"100.00\",\n      \"monto_asignado\": \"100.00\",\n      \"monto_faltante\": \"0.00\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Guardado de datos de prueba\", () => { pm.expect(Boolean([201, 409].includes(pm.response.code))).to.equal(true); });",
+              "pm.test(\"Liquidación anterior en plazo\", () => { pm.expect(Boolean(pm.response.code === 409 || pm.response.json().estado_plazo === \"en_plazo\")).to.equal(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 · Liquidación anterior de junta C",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/liquidaciones",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tipo_beneficiario\": \"junta\",\n  \"codigo_beneficiario\": \"{{junta_c}}\",\n  \"anio\": {{anterior}},\n  \"periodo\": \"{{dos_antes}} - {{anterior}}\",\n  \"fecha_entrega\": \"{{anio}}-01-15\",\n  \"descripcion\": \"Liquidación anterior de prueba\",\n  \"monto_otorgado\": \"100.00\",\n  \"monto_aplicado\": \"100.00\",\n  \"saldo_sin_usar\": \"0.00\",\n  \"detalle\": [\n    {\n      \"descripcion\": \"Materiales\",\n      \"proveedor\": \"Proveedor de prueba\",\n      \"factura\": \"FACT-001\",\n      \"monto_requerido\": \"100.00\",\n      \"monto_asignado\": \"100.00\",\n      \"monto_faltante\": \"0.00\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Guardado de datos de prueba\", () => { pm.expect(Boolean([201, 409].includes(pm.response.code))).to.equal(true); });",
+              "pm.test(\"Liquidación anterior en plazo\", () => { pm.expect(Boolean(pm.response.code === 409 || pm.response.json().estado_plazo === \"en_plazo\")).to.equal(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 · Calcular con MongoDB",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/distribucion/juntas/calcular",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"anio\": {{anio}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const r = pm.response.json();",
+              "pm.test(\"Fondo y saldo correctos\", () => { pm.expect(Boolean(r.fondo_juntas === \"500.00\" && r.resumen.asignado === \"500.00\" && r.resumen.pendiente_asignar === \"0.00\")).to.equal(true); });",
+              "pm.test(\"Junta A recibe ₡125\", () => { pm.expect(Boolean(r.asignaciones.some(x => x.codigo === pm.variables.get(\"junta_a\") && x.monto === \"125.00\"))).to.equal(true); });",
+              "pm.test(\"Junta B recibe ₡375\", () => { pm.expect(Boolean(r.asignaciones.some(x => x.codigo === pm.variables.get(\"junta_b\") && x.monto === \"375.00\"))).to.equal(true); });",
+              "pm.test(\"Junta C rechazada por plazo\", () => { pm.expect(Boolean(r.rechazos.some(x => x.codigo === pm.variables.get(\"junta_c\") && x.motivos.some(m => m.includes(\"dentro del plazo\"))))).to.equal(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 · Guardar montos y rechazos",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/distribucion/juntas/guardar",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"anio\": {{anio}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const r = pm.response.json();",
+              "pm.test(\"Se guardaron asignaciones y rechazos\", () => { pm.expect(Boolean(r.resultados_guardados === r.asignaciones.length + r.rechazos.length && r.resultados_guardados >= 3)).to.equal(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 · Repetir el guardado",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/distribucion/juntas/guardar",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"anio\": {{anio}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 · Consultar listado que usa el menú",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/distribuciones/{{anio}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const rows = pm.response.json();",
+              "pm.test(\"Montos guardados de juntas A y B\", () => { pm.expect(Boolean(rows.some(f => f.codigo_beneficiario === pm.variables.get(\"junta_a\") && f.monto_otorgado === \"125.00\") && rows.some(f => f.codigo_beneficiario === pm.variables.get(\"junta_b\") && f.monto_otorgado === \"375.00\"))).to.equal(true); });",
+              "pm.test(\"Un resultado por junta de la prueba\", () => { pm.expect(Boolean([\"junta_a\", \"junta_b\", \"junta_c\"].every(k => rows.filter(f => f.codigo_beneficiario === pm.variables.get(k)).length === 1))).to.equal(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18 · Consultar el rechazo guardado",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/distribuciones/junta/{{anio}}/{{junta_c}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const r = pm.response.json();",
+              "pm.test(\"Rechazo con motivo y cero otorgado\", () => { pm.expect(Boolean(r.elegible === false && r.monto_otorgado === \"0.00\" && r.motivos_rechazo.some(m => m.includes(\"dentro del plazo\")))).to.equal(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19 · Rechazar año inválido",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/distribucion/juntas/guardar",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"anio\": 99\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

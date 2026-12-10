@@ -183,6 +183,24 @@ correspondientes siguiendo el [contrato de la API](contrato_api.md).
 
 ## Secuencia y rutas para verificar
 
+Para probar el reparto de juntas con datos guardados en MongoDB, importá
+[`Distribucion_Juntas.postman_collection.json`](Distribucion_Juntas.postman_collection.json)
+y ejecutá la colección completa en orden. Con el año predeterminado
+`2087`, abrí **Distribución**, seleccioná **Juntas** e ingresá `2087`.
+Buscá estas filas entre los resultados:
+
+| Código | Solicitado | Otorgado | Resultado |
+|---|---:|---:|---|
+| `JUN-REPARTO-2087-A` | ₡500 | ₡125 | Elegible |
+| `JUN-REPARTO-2087-B` | ₡500 | ₡375 | Elegible |
+| `JUN-REPARTO-2087-C` | ₡500 | ₡0 | Rechazado por plan fuera de plazo |
+
+Seleccioná la fila C para ver el motivo. En Compass, el reparto completo
+está en `distribuciones_juntas` con `_id: 2087`. Para comprobar
+la liquidación de la prueba por pantalla, abrí **Resumen de liquidación**
+para `2086` con el código de una de las juntas. Ese año tiene un informe de
+prueba con ₡100 otorgados y aplicados y ₡0 sin usar.
+
 1. Completá el formulario y presioná **Guardar**. El menú manda un POST
    y debe pasar a **Editando**.
 2. Presioná **Limpiar**, escribí solo el identificador del ejemplo y

@@ -4,14 +4,22 @@ Headquarters.: Pacífico
 Career.......: Tecnologías de la Información
 Period.......: 3-2026
 Document.....: distribucion_controller.py
-Goals........: Expose the preliminary eligibility evaluation through Flask
+Goals........: Expose eligibility evaluation and allocation calculation through Flask
 Professor....: Jorge Ruiz (york)
 Student......: Kener Rivas Amador
 ================================================================================================"""
 
 from flask import jsonify, request
 
-from services.distribucion_service import generar_resultados
+from services.distribucion_service import calcular_distribucion, generar_resultados
+
+
+def calcular_fondos():
+    datos = request.get_json(silent=True)
+    try:
+        return jsonify(calcular_distribucion(datos)), 200
+    except ValueError as error:
+        return jsonify({'estado': 'error', 'mensaje': str(error)}), 400
 
 
 def evaluar_distribucion():
