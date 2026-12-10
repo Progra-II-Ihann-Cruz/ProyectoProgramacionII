@@ -3,7 +3,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
-from test_carga_excel import METADATOS, PLAN, libro_municipal
+from test_carga_excel import LIQUIDACION, METADATOS, PLAN, libro_municipal
 from views.carga_excel import cargar_excel
 
 
@@ -31,6 +31,27 @@ class VistaCargaExcelTest(TestCase):
         self.assertEqual(datos["codigo_beneficiario"], METADATOS["codigo_beneficiario"])
         self.assertIn("Ins-001", self.dialogo.call_args.args[1])
         self.assertIn("3196169", self.mensajes.askyesno.call_args.args[1])
+
+    def test_plan_y_liquidacion_de_junta_usan_el_registro_elegido(self):
+        for tipo, ruta_api in ((PLAN, "/api/planes-inversion"), (LIQUIDACION, "/api/liquidaciones")):
+            with self.subTest(tipo=tipo):
+                self.cliente.reset_mock()
+                libro = libro_municipal(tipo)
+                libro.active["B5"] = "Jun-001"
+                libro.active["B6"] = "Liceo de Esparza"
+                libro.save(self.archivo.return_value)
+                self.cliente.solicitar.return_value = [
+                    {"codigo": "JUN-PRUEBA-001", "nombre": "Junta del Liceo de Esparza"}
+                ]
+                self.dialogo.return_value.result["codigo_beneficiario"] = "JUN-PRUEBA-001"
+
+                cargar_excel(None, self.cliente, tipo, False)
+
+                self.cliente.solicitar.assert_called_once_with("GET", "/api/juntas")
+                ruta, datos = self.cliente.guardar.call_args.args
+                self.assertEqual(ruta, ruta_api)
+                self.assertEqual(datos["tipo_beneficiario"], "junta")
+                self.assertEqual(datos["codigo_beneficiario"], "JUN-PRUEBA-001")
 
     def test_cancelar_dialogo_no_envia(self):
         self.dialogo.return_value.result = None

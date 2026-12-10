@@ -23,6 +23,8 @@ TITULOS_MUNICIPALES = {
     "Liquidación": "informe de liquidación de fondos municipales otorgados",
 }
 
+TIPOS_BENEFICIARIO_MUNICIPAL = {"jun": "junta", "ins": "institucion"}
+
 
 def etiqueta(celda):
     return " ".join(str(celda.value or "").split()).casefold()
@@ -47,13 +49,21 @@ def hoja_municipal(libro, tipo):
     raise ValueError(f"El libro no tiene el formato municipal de {tipo.lower()} ni la plantilla Datos y Detalle.")
 
 
+def tipo_beneficiario_municipal(codigo):
+    prefijo = codigo.partition("-")[0].casefold()
+    tipo = TIPOS_BENEFICIARIO_MUNICIPAL.get(prefijo)
+    if tipo is None:
+        raise ValueError(f"El código municipal {codigo} debe comenzar con Jun- o Ins-.")
+    return tipo
+
+
 def leer_referencia_municipal(ruta, tipo):
     with abrir_libro(ruta) as libro:
         if {"Datos", "Detalle"}.issubset(libro.sheetnames):
             return None
         hoja = hoja_municipal(libro, tipo)
         codigo = texto_municipal(hoja["B5"], identificador=True)
-        return f"{texto_municipal(hoja['B6'])} ({codigo})"
+        return f"{texto_municipal(hoja['B6'])} ({codigo})", tipo_beneficiario_municipal(codigo)
 
 
 def texto_municipal(celda, *, identificador=False):
@@ -133,7 +143,7 @@ def extraer_municipal(hoja, cache, tipo, metadatos):
 
     datos = {
         **metadatos,
-        "tipo_beneficiario": "institucion",
+        "tipo_beneficiario": tipo_beneficiario_municipal(texto_municipal(hoja["B5"], identificador=True)),
         "periodo": texto_municipal(hoja["B8"]),
         "descripcion": texto_municipal(hoja["C10" if plan else "C11"]),
         "detalle": detalle,
@@ -171,7 +181,7 @@ def leer_documento(ruta, tipo, *, metadatos=None):
         if not {"Datos", "Detalle"}.issubset(libro.sheetnames):
             hoja = hoja_municipal(libro, tipo)
             if metadatos is None:
-                raise ValueError("Indicá la institución, el año presupuestario y la fecha de entrega.")
+                raise ValueError("Indicá el beneficiario, el año presupuestario y la fecha de entrega.")
             with abrir_libro(ruta, data_only=True) as cache, localcontext(prec=64):
                 datos = extraer_municipal(hoja, cache[hoja.title], tipo, metadatos)
             modelo(datos)

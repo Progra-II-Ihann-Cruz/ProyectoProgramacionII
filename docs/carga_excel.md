@@ -16,7 +16,18 @@ Instalá las dependencias con `python -m pip install -r requirements.txt` y abr�
 
 Después de guardar, consultá `GET /api/planes-inversion/institucion/<anio>/<personeria>` y `GET /api/liquidaciones/institucion/<anio>/<personeria>` para cotejar los importes y el `detalle`. Usá el año y la personería seleccionados en el menú.
 
-El lector no modifica los originales ni ejecuta fórmulas de Excel. Calcula los subtotales, faltantes, montos aplicados y saldo a partir de los valores base, y comprueba que coincidan con los valores guardados en el libro si están disponibles. Este soporte corresponde al formato municipal de los dos originales descritos; `Distribucion_Hogares_con_Colores.xlsx` es una referencia del módulo de distribución y no se importa aquí.
+El lector abre los originales en modo de solo lectura. Calcula los subtotales, faltantes, montos aplicados y saldo a partir de los valores base, y los coteja con los resultados que Excel guardó en el libro cuando están disponibles.
+
+## Originales del Liceo de Esparza
+
+Abrí `Plan_Liceo_Esparza.xlsx` o `Liquidacion_Liceo_Esparza.xlsx` con el botón correspondiente. El código `Jun-001` identifica el tipo junta y el diálogo muestra **Junta registrada**. Elegí la junta que registraste en el menú. Para una prueba del período `2024 - 2025`, usá el año presupuestario `2025` y las fechas de entrega `2024-10-01` para el plan y `2026-01-15` para la liquidación. Revisá el resumen y confirmá el guardado.
+
+| Documento | Partidas | Importes esperados |
+|---|---:|---|
+| Plan | 4 | ₡4.750.000 solicitados |
+| Liquidación | 3 | ₡3.000.000 otorgados, ₡2.950.000 aplicados y ₡50.000 sin usar |
+
+En **Resumen de liquidación**, seleccioná **Juntas**, ingresá `2025` y el código de la junta registrada. Los documentos municipales usan el prefijo `Jun-` para juntas y `Ins-` para instituciones. Para otros códigos está disponible la plantilla **Datos** y **Detalle**.
 
 ## Plantilla opcional
 
