@@ -1,3 +1,14 @@
+"""================================================================================================
+Institute....: Universidad Técnica Nacional
+Headquarters.: Pacífico
+Career.......: Tecnologías de la Información
+Period.......: 3-2026
+Document.....: test_carga_excel.py
+Goals........: Test Excel import, calculations and input validation
+Professor....: Jorge Ruiz (york)
+Student......: Federick Umaña Gutiérrez
+================================================================================================"""
+
 from decimal import Decimal
 from pathlib import Path
 from tempfile import TemporaryDirectory

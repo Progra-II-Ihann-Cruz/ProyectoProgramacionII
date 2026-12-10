@@ -1,3 +1,14 @@
+"""================================================================================================
+Institute....: Universidad Técnica Nacional
+Headquarters.: Pacífico
+Career.......: Tecnologías de la Información
+Period.......: 3-2026
+Document.....: distribuciones.py
+Goals........: Expose operations to store and query distribution results
+Professor....: Jorge Ruiz (york)
+Student......: Ihann Cruz Rosales
+================================================================================================"""
+
 from flask import Blueprint, abort, jsonify, request
 from pymongo.errors import DuplicateKeyError, PyMongoError
 

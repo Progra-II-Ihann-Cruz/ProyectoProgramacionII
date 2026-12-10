@@ -1,3 +1,14 @@
+"""================================================================================================
+Institute....: Universidad Técnica Nacional
+Headquarters.: Pacífico
+Career.......: Tecnologías de la Información
+Period.......: 3-2026
+Document.....: parametro.py
+Goals........: Validate and store submission deadlines by budget year
+Professor....: Jorge Ruiz (york)
+Student......: Ihann Cruz Rosales
+================================================================================================"""
+
 from datetime import date
 
 from database.conexion import contextDB

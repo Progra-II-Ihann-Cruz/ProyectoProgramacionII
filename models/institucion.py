@@ -1,3 +1,14 @@
+"""================================================================================================
+Institute....: Universidad Técnica Nacional
+Headquarters.: Pacífico
+Career.......: Tecnologías de la Información
+Period.......: 3-2026
+Document.....: institucion.py
+Goals........: Model and store beneficiary institutions
+Professor....: Jorge Ruiz (york)
+Student......: Ihann Cruz Rosales
+================================================================================================"""
+
 from database.conexion import contextDB
 from models.beneficiario import Beneficiario
 

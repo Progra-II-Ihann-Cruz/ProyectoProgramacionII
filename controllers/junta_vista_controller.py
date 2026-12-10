@@ -1,3 +1,14 @@
+"""================================================================================================
+Institute....: Universidad Técnica Nacional
+Headquarters.: Pacífico
+Career.......: Tecnologías de la Información
+Period.......: 3-2026
+Document.....: junta_vista_controller.py
+Goals........: Prepare school board form data for the API
+Professor....: Jorge Ruiz (york)
+Student......: Ihann Cruz Rosales
+================================================================================================"""
+
 def guardar(cliente, datos):
     cliente.guardar("/api/juntas", {
         "codigo": datos["codigo"],

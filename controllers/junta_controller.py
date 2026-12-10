@@ -1,3 +1,14 @@
+"""================================================================================================
+Institute....: Universidad Técnica Nacional
+Headquarters.: Pacífico
+Career.......: Tecnologías de la Información
+Period.......: 3-2026
+Document.....: junta_controller.py
+Goals........: Validate and handle school board requests
+Professor....: Jorge Ruiz (york)
+Student......: Ihann Cruz Rosales
+================================================================================================"""
+
 from datetime import date
 
 from flask import abort, jsonify, request

@@ -1,3 +1,14 @@
+"""================================================================================================
+Institute....: Universidad Técnica Nacional
+Headquarters.: Pacífico
+Career.......: Tecnologías de la Información
+Period.......: 3-2026
+Document.....: api.py
+Goals........: Configure Flask, register API routes and handle service errors
+Professor....: Jorge Ruiz (york)
+Student......: Ihann Cruz Rosales; Kener Rivas Amador
+================================================================================================"""
+
 from flask import Flask, jsonify, make_response
 from flask_cors import CORS
 

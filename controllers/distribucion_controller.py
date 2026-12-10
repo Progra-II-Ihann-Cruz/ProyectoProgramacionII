@@ -1,3 +1,14 @@
+"""================================================================================================
+Institute....: Universidad Técnica Nacional
+Headquarters.: Pacífico
+Career.......: Tecnologías de la Información
+Period.......: 3-2026
+Document.....: distribucion_controller.py
+Goals........: Expose the preliminary eligibility evaluation through Flask
+Professor....: Jorge Ruiz (york)
+Student......: Kener Rivas Amador
+================================================================================================"""
+
 from flask import jsonify, request
 
 from services.distribucion_service import generar_resultados

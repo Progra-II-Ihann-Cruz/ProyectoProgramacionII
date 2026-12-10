@@ -1,3 +1,14 @@
+"""================================================================================================
+Institute....: Universidad Técnica Nacional
+Headquarters.: Pacífico
+Career.......: Tecnologías de la Información
+Period.......: 3-2026
+Document.....: datos_maestros_vista.py
+Goals........: Connect master data forms to the API and adapt responses for editing
+Professor....: Jorge Ruiz (york)
+Student......: Ihann Cruz Rosales
+================================================================================================"""
+
 RUTAS = {
     "Juntas": "/api/juntas",
     "Instituciones": "/api/instituciones",

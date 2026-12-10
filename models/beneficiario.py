@@ -1,3 +1,14 @@
+"""================================================================================================
+Institute....: Universidad Técnica Nacional
+Headquarters.: Pacífico
+Career.......: Tecnologías de la Información
+Period.......: 3-2026
+Document.....: beneficiario.py
+Goals........: Define the shared properties of beneficiaries
+Professor....: Jorge Ruiz (york)
+Student......: Ihann Cruz Rosales
+================================================================================================"""
+
 class Beneficiario:
     # Constructor
     def __init__(self, codigo, nombre, personeria, vencimiento,

@@ -1,3 +1,14 @@
+"""================================================================================================
+Institute....: Universidad Técnica Nacional
+Headquarters.: Pacífico
+Career.......: Tecnologías de la Información
+Period.......: 3-2026
+Document.....: documentos_inversion.py
+Goals........: Expose registration and queries for investment plans and liquidations
+Professor....: Jorge Ruiz (york)
+Student......: Ihann Cruz Rosales
+================================================================================================"""
+
 from flask import Blueprint, abort, jsonify, request
 from pymongo.errors import DuplicateKeyError, PyMongoError
 

@@ -1,7 +1,19 @@
-"""Reglas provisionales para clasificar solicitudes de distribución.
+"""================================================================================================
+Institute....: Universidad Técnica Nacional
+Headquarters.: Pacífico
+Career.......: Tecnologías de la Información
+Period.......: 3-2026
+Document.....: distribucion_service.py
+Goals........: Evaluate declared requirements and return rejection reasons
+Professor....: Jorge Ruiz (york)
+Student......: Kener Rivas Amador
+================================================================================================
+
+Reglas provisionales para clasificar solicitudes de distribución.
 
 La elegibilidad solo considera requisitos declarados por quien consume la API;
 no aplica criterios socioeconómicos o institucionales que el proyecto aún no define.
+
 """
 
 

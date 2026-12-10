@@ -1,3 +1,14 @@
+"""================================================================================================
+Institute....: Universidad Técnica Nacional
+Headquarters.: Pacífico
+Career.......: Tecnologías de la Información
+Period.......: 3-2026
+Document.....: campos.py
+Goals........: Define and validate master data form fields
+Professor....: Jorge Ruiz (york)
+Student......: Jefferson Ortega Gómez
+================================================================================================"""
+
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal

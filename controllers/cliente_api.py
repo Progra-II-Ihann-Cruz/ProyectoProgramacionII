@@ -1,3 +1,14 @@
+"""================================================================================================
+Institute....: Universidad Técnica Nacional
+Headquarters.: Pacífico
+Career.......: Tecnologías de la Información
+Period.......: 3-2026
+Document.....: cliente_api.py
+Goals........: Send HTTP requests to Flask and support the demo client
+Professor....: Jorge Ruiz (york)
+Student......: Jefferson Ortega Gómez
+================================================================================================"""
+
 import json
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote

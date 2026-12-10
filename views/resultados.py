@@ -1,3 +1,14 @@
+"""================================================================================================
+Institute....: Universidad Técnica Nacional
+Headquarters.: Pacífico
+Career.......: Tecnologías de la Información
+Period.......: 3-2026
+Document.....: resultados.py
+Goals........: Display saved distribution results and liquidation summaries
+Professor....: Jorge Ruiz (york)
+Student......: Jefferson Ortega Gómez
+================================================================================================"""
+
 import re
 import tkinter as tk
 from decimal import Decimal, InvalidOperation

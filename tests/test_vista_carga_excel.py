@@ -1,3 +1,14 @@
+"""================================================================================================
+Institute....: Universidad Técnica Nacional
+Headquarters.: Pacífico
+Career.......: Tecnologías de la Información
+Period.......: 3-2026
+Document.....: test_vista_carga_excel.py
+Goals........: Test beneficiary selection and the Excel upload flow
+Professor....: Jorge Ruiz (york)
+Student......: Federick Umaña Gutiérrez; Ihann Cruz Rosales
+================================================================================================"""
+
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase

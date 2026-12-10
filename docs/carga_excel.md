@@ -4,7 +4,7 @@ Instalá las dependencias con `python -m pip install -r requirements.txt` y abr�
 
 ## Originales de Casa de la Cultura
 
-1. Para guardar, copiá [`.env.example`](../.env.example) a `.env` y completá el puerto, el usuario y la contraseña de tu MongoDB de prueba. Iniciá `python api.py` y registrá primero la institución con su personería jurídica. El menú usa `CALDERA_API` del entorno o `http://127.0.0.1:5000` por defecto. No subas el `.env` real al repositorio.
+1. Configurá `MONGO_USER` y `MONGO_PASSWORD` en el archivo local `.env`. Si tu MongoDB de prueba usa otro puerto, configurá también `MONGO_PORT`. Iniciá `python api.py` y registrá primero la institución con su personería jurídica. El menú usa `CALDERA_API` del entorno o `http://127.0.0.1:5000` por defecto.
 2. En **Cargar plan de inversión**, elegí `Plan_Inversión_Casa_Cultura_2022-2023 (2).xlsx`. En **Cargar liquidación**, elegí `Informe_Liquidación_Casa_Cultura_2022-2023 (1).xlsx`.
 3. Seleccioná la institución registrada e ingresá el año presupuestario y la fecha de entrega de cada documento. El período `2022 - 2023` se conserva del Excel y `Ins-001` solo se muestra como referencia.
 4. Revisá el resumen y confirmá. En `--demo` elegí **Institución de prueba**: solo se valida, no se guarda.

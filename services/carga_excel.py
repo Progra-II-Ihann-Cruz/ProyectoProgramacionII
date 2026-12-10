@@ -1,4 +1,16 @@
-﻿"""Importación de planes y liquidaciones en formato municipal o de plantilla."""
+﻿"""================================================================================================
+Institute....: Universidad Técnica Nacional
+Headquarters.: Pacífico
+Career.......: Tecnologías de la Información
+Period.......: 3-2026
+Document.....: carga_excel.py
+Goals........: Read and validate investment plans and liquidations from Excel
+Professor....: Jorge Ruiz (york)
+Student......: Federick Umaña Gutiérrez; Ihann Cruz Rosales
+================================================================================================
+
+Importación de planes y liquidaciones en formato municipal o de plantilla.
+"""
 import re
 from contextlib import contextmanager
 from datetime import date, datetime

@@ -1,3 +1,14 @@
+"""================================================================================================
+Institute....: Universidad Técnica Nacional
+Headquarters.: Pacífico
+Career.......: Tecnologías de la Información
+Period.......: 3-2026
+Document.....: documento_inversion.py
+Goals........: Share document validation, deadline checks and MongoDB access
+Professor....: Jorge Ruiz (york)
+Student......: Ihann Cruz Rosales; Jefferson Ortega Gómez
+================================================================================================"""
+
 import re
 from datetime import date
 from decimal import Decimal

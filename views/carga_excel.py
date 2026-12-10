@@ -1,4 +1,15 @@
-﻿import re
+﻿"""================================================================================================
+Institute....: Universidad Técnica Nacional
+Headquarters.: Pacífico
+Career.......: Tecnologías de la Información
+Period.......: 3-2026
+Document.....: carga_excel.py
+Goals........: Show the Excel import dialog and submit documents to the API
+Professor....: Jorge Ruiz (york)
+Student......: Federick Umaña Gutiérrez; Ihann Cruz Rosales
+================================================================================================"""
+
+import re
 from datetime import date
 from tkinter import filedialog, messagebox, simpledialog, ttk
 
