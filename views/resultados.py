@@ -12,7 +12,7 @@ Student......: Jefferson Ortega Gómez
 import re
 import tkinter as tk
 from decimal import Decimal, InvalidOperation
-from tkinter import font, ttk
+from tkinter import font, messagebox, ttk
 from urllib.error import HTTPError
 
 
@@ -23,6 +23,13 @@ TIPOS = {
 }
 
 ETIQUETAS = {tipo: nombre for nombre, (tipo, _) in TIPOS.items()}
+
+RUTAS_REPARTO = {
+    "Juntas": (
+        "/api/distribucion/juntas/calcular",
+        "/api/distribucion/juntas/guardar",
+    ),
+}
 
 EJEMPLO_DISTRIBUCION = (
     {
@@ -95,7 +102,12 @@ class PantallaDistribucion(ttk.Frame):
         self.anio = tk.StringVar(self, value="2027" if modo_demo else "")
         self.tipo = tk.StringVar(self, value="Todos")
         self.estado = tk.StringVar(
-            self, value="Ingresá un año para consultar los resultados guardados."
+            self,
+            value=(
+                "Ingresá un año para consultar los resultados guardados."
+                if modo_demo
+                else "Ingresá un año para consultar. Para ejecutar el reparto, elegí Juntas."
+            ),
         )
         self.motivo = tk.StringVar(self)
         self.motivos = {}
@@ -124,6 +136,13 @@ class PantallaDistribucion(ttk.Frame):
         ttk.Button(
             filtros, text="Consultar", command=self.consultar
         ).pack(side="left")
+
+        ttk.Button(
+            filtros,
+            text="Ejecutar reparto",
+            command=self.ejecutar_reparto,
+            state="disabled" if modo_demo else "normal",
+        ).pack(side="left", padx=(8, 0))
 
         ttk.Label(self, textvariable=self.estado, wraplength=520).pack(
             anchor="w", pady=(0, 8)
@@ -178,6 +197,56 @@ class PantallaDistribucion(ttk.Frame):
         ttk.Label(
             self, textvariable=self.motivo, wraplength=520, justify="left"
         ).pack(anchor="w", pady=(8, 0))
+
+    def ejecutar_reparto(self):
+        categoria = self.tipo.get()
+        if categoria == "Todos":
+            self.estado.set("Elegí Juntas en Tipo para ejecutar el reparto.")
+            return
+
+        rutas = RUTAS_REPARTO.get(categoria)
+        if rutas is None:
+            self.estado.set(f"El cálculo de {categoria.lower()} todavía no está disponible.")
+            return
+
+        ruta_calcular, ruta_guardar = rutas
+        try:
+            anio = leer_anio(self.anio)
+            datos = {"anio": anio}
+            calculo = self.cliente.solicitar("POST", ruta_calcular, datos=datos)
+            asignaciones = calculo["asignaciones"]
+            rechazos = calculo["rechazos"]
+            if not isinstance(asignaciones, list) or not isinstance(rechazos, list):
+                raise ValueError("La API devolvió un cálculo inválido.")
+        except (KeyError, TypeError):
+            self.estado.set(
+                "No se pudo calcular el reparto. La API devolvió un cálculo inválido."
+            )
+            return
+        except ValueError as error:
+            self.estado.set(f"No se pudo calcular el reparto. {error}")
+            return
+
+        confirmar = messagebox.askyesno(
+            "Confirmar reparto",
+            f"{categoria} · año {anio}\n"
+            f"Asignaciones: {len(asignaciones)}\n"
+            f"Rechazos: {len(rechazos)}\n\n"
+            "Si ya hay un reparto calculado para ese año, se reemplazará.\n"
+            "¿Querés guardar el reparto en la base de datos?",
+            parent=self,
+        )
+        if not confirmar:
+            return
+
+        try:
+            self.cliente.guardar(ruta_guardar, datos)
+        except ValueError as error:
+            self.estado.set(f"No se pudo confirmar el guardado del reparto. {error}")
+            return
+
+        self.consultar()
+        self.estado.set(f"Reparto guardado. {self.estado.get()}")
 
     def consultar(self, evento=None):
         for item in self.tabla.get_children():
@@ -319,7 +388,7 @@ class PantallaLiquidaciones(ttk.Frame):
         for fila, (clave, titulo) in enumerate(self.CAMPOS):
             ttk.Label(resultado, text=titulo).grid(row=fila, column=0, sticky="w", pady=5)
             ttk.Label(resultado, textvariable=self.montos[clave]).grid(
-                row=fila, column=1, sticky="e", padx=20
+                row=fila, column=1, sticky="w", padx=20
             )
 
         ttk.Label(self, textvariable=self.estado, wraplength=520).pack(
@@ -351,7 +420,8 @@ class PantallaLiquidaciones(ttk.Frame):
                 datos = {**liquidacion, "monto_solicitado": solicitado}
 
             montos = {
-                clave: mostrar_monto(datos.get(clave)) for clave, _ in self.CAMPOS
+                clave: mostrar_monto(datos.get(clave))
+                for clave, _ in self.CAMPOS
             }
         except (ValueError, KeyError, TypeError) as error:
             self.estado.set(f"No se pudo consultar la liquidación. {error}")
