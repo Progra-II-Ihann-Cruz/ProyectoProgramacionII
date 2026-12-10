@@ -1,0 +1,11 @@
+﻿Prueba de Federick — main c361e13. Base local de pruebas.
+Hogar registrado: 3-000-250045099. Año: 2094. Período: 2093 - 2094.
+Abrir la API y python -m views.menu (sin --demo). Los libros usan Datos y Detalle.
+Cargar 03-plan-invalido desde Cargar plan de inversión: cantidad cero, mensaje de error y ningún POST.
+Cargar 01-plan y 02-liquidacion con sus botones. En una clave nueva: HTTP 201 para ambos.
+Plan: 4 sillas × 25.000 y 1 mesa × 50.000 = ₡150.000. Liquidación: ₡120.000 otorgados, ₡110.000 aplicados y ₡10.000 sin usar.
+Las líneas aplicadas son ₡80.000 y ₡30.000. Repetir ambos: HTTP 409; queda un registro de cada tipo.
+GET /api/planes-inversion/hogar/2094/3-000-250045099
+GET /api/liquidaciones/hogar/2094/3-000-250045099
+Los dos documentos ya están guardados. Para repetir las altas sin borrar registros, cambiar anio en los tres libros por otro libre para ese hogar. En otra base, registrar un hogar y sustituir codigo_beneficiario.
+resultados.json contiene los GET de esta corrida y los estados HTTP. La selección de archivos y confirmación se automatizaron; menú, API y MongoDB fueron reales.
