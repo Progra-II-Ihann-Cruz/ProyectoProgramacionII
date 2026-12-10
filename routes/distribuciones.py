@@ -14,14 +14,70 @@ from pymongo.errors import DuplicateKeyError, PyMongoError
 
 from models.beneficio import buscar_beneficio
 from models.distribucion import (
-    Distribucion, buscar_distribucion, guardar_distribucion_juntas, listar_distribuciones,
+    Distribucion, buscar_distribucion, guardar_distribucion_juntas,
+    guardar_resultados_por_categoria, leer_datos_distribucion, listar_distribuciones,
 )
-from models.documento_inversion import COLECCIONES
+from models.documento_inversion import COLECCIONES, datos_json
 from models.parametro import buscar_parametro
 from services.distribucion_juntas import calcular_juntas
 
 
 distribuciones = Blueprint('distribuciones', __name__)
+
+
+@distribuciones.route('/api/distribucion/insumos/<string:tipo>/<int(min=1000,max=9999):anio>')
+def consultar_insumos_distribucion(tipo, anio):
+    if tipo not in COLECCIONES:
+        return jsonify({'mensaje': 'El tipo de beneficiario debe ser junta, institucion u hogar.'}), 400
+
+    try:
+        beneficio = buscar_beneficio(anio)
+        parametros = buscar_parametro(anio)
+        parametros_anterior = buscar_parametro(anio - 1)
+        beneficiarios, planes, liquidaciones = leer_datos_distribucion(tipo, anio)
+    except PyMongoError as error:
+        print(error)
+        abort(503)
+
+    return jsonify({
+        'anio': anio,
+        'tipo_beneficiario': tipo,
+        'beneficio': beneficio,
+        'parametros': parametros,
+        'parametros_anterior': parametros_anterior,
+        'beneficiarios': [
+            {
+                **fila,
+                'plan': datos_json(planes[fila['codigo']]) if fila['codigo'] in planes else None,
+                'liquidacion_anterior': (
+                    datos_json(liquidaciones[fila['codigo']]) if fila['codigo'] in liquidaciones else None
+                ),
+            }
+            for fila in beneficiarios
+        ],
+    }), 200
+
+
+@distribuciones.route('/api/distribuciones/lotes/<string:tipo>/<int(min=1000,max=9999):anio>', methods=['POST'])
+def registrar_lote_distribucion(tipo, anio):
+    if tipo not in ('hogar', 'institucion'):
+        return jsonify({'mensaje': 'El lote debe corresponder a hogar o institucion.'}), 400
+
+    datos = request.get_json(silent=True)
+    resultados = datos.get('resultados') if isinstance(datos, dict) else None
+    try:
+        guardados = guardar_resultados_por_categoria(tipo, anio, resultados)
+    except ValueError as error:
+        return jsonify({'mensaje': str(error)}), 400
+    except PyMongoError as error:
+        print(error)
+        abort(503)
+
+    if guardados is None:
+        return jsonify({'mensaje': 'Uno o más beneficiarios del lote no existen en esa categoría.'}), 404
+    if not guardados:
+        return jsonify({'mensaje': 'Ese año ya tiene resultados individuales para esa categoría.'}), 409
+    return jsonify({'anio': anio, 'tipo_beneficiario': tipo, 'resultados_guardados': len(resultados)}), 200
 
 
 @distribuciones.route('/api/distribucion/juntas/calcular', methods=['POST'])
@@ -75,7 +131,7 @@ def registrar_distribucion():
     try:
         guardada = distribucion.guardar()
     except DuplicateKeyError:
-        return jsonify({'mensaje': 'Ya existe un resultado individual o un reparto de juntas para ese año.'}), 409
+        return jsonify({'mensaje': 'Ya existe un resultado individual o un reparto de esa categoría para ese año.'}), 409
     except PyMongoError as error:
         print(error)
         abort(503)

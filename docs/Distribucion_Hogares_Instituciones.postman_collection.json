@@ -1,0 +1,618 @@
+{
+  "info": {
+    "name": "Ley Caldera | Backend de hogares e instituciones",
+    "description": "Ejecutá en orden contra una base de pruebas. Consulta los datos del año y guarda un reparto ficticio para probar el backend antes de conectar el algoritmo definitivo. Con el año 2089, el menú muestra un hogar con ₡150 y una institución rechazada. Cambiá el año y los códigos para otro conjunto de prueba.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:5000",
+      "type": "string"
+    },
+    {
+      "key": "anio",
+      "value": "2089",
+      "type": "string"
+    },
+    {
+      "key": "codigo_hogar",
+      "value": "3-000-008891",
+      "type": "string"
+    },
+    {
+      "key": "codigo_institucion",
+      "value": "3-000-008892",
+      "type": "string"
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const anio = Number(pm.collectionVariables.get(\"anio\"));",
+          "if (!Number.isInteger(anio) || anio < 1002 || anio > 9998) throw new Error(\"Usá un año entre 1002 y 9998.\");",
+          "pm.variables.set(\"anterior\", String(anio - 1));",
+          "pm.variables.set(\"dos_antes\", String(anio - 2));",
+          "pm.variables.set(\"siguiente\", String(anio + 1));"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Verificar MongoDB",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/estado/bd"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Registrar hogar de prueba",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/hogares",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vencimiento_personeria\": \"9998-12-31\",\n  \"distrito\": \"Puntarenas\",\n  \"ubicacion\": \"Registro ficticio\",\n  \"telefono\": \"2000-0001\",\n  \"correo\": \"entidad@example.com\",\n  \"banco\": \"Banco de prueba\",\n  \"cuenta_corriente\": \"000456\",\n  \"nombre_presidente\": \"Presidente de prueba\",\n  \"cedula_presidente\": \"PRUEBA-01\",\n  \"telefono_presidente\": \"2000-0002\",\n  \"correo_presidente\": \"presidente@example.com\",\n  \"nombre_tesorero\": \"Tesorero de prueba\",\n  \"cedula_tesorero\": \"PRUEBA-02\",\n  \"telefono_tesorero\": \"2000-0003\",\n  \"correo_tesorero\": \"tesorero@example.com\",\n  \"nombre\": \"Hogar de prueba reparto\",\n  \"personeria_juridica\": \"{{codigo_hogar}}\",\n  \"tipo_poblacion\": \"Personas adultas mayores\",\n  \"tipo_atencion\": \"Permanente\",\n  \"puntaje\": 4,\n  \"horario_atencion\": \"24 horas\",\n  \"poblacion_anual\": 35\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Datos de prueba disponibles\", () => pm.expect(Boolean([201, 409].includes(pm.response.code))).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Registrar institución de prueba",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/instituciones",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vencimiento_personeria\": \"9998-12-31\",\n  \"distrito\": \"Puntarenas\",\n  \"ubicacion\": \"Registro ficticio\",\n  \"telefono\": \"2000-0001\",\n  \"correo\": \"entidad@example.com\",\n  \"banco\": \"Banco de prueba\",\n  \"cuenta_corriente\": \"000456\",\n  \"nombre_presidente\": \"Presidente de prueba\",\n  \"cedula_presidente\": \"PRUEBA-01\",\n  \"telefono_presidente\": \"2000-0002\",\n  \"correo_presidente\": \"presidente@example.com\",\n  \"nombre_tesorero\": \"Tesorero de prueba\",\n  \"cedula_tesorero\": \"PRUEBA-02\",\n  \"telefono_tesorero\": \"2000-0003\",\n  \"correo_tesorero\": \"tesorero@example.com\",\n  \"nombre\": \"Institución de prueba reparto\",\n  \"personeria_juridica\": \"{{codigo_institucion}}\",\n  \"descripcion_funciones\": \"Organiza actividades culturales\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Datos de prueba disponibles\", () => pm.expect(Boolean([201, 409].includes(pm.response.code))).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Registrar beneficio anual",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/beneficios",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"anio\": {{anio}},\n  \"monto\": \"1000.00\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Datos de prueba disponibles\", () => pm.expect(Boolean([201, 409].includes(pm.response.code))).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Registrar parámetros del año anterior",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/parametros",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"anio\": {{anterior}},\n  \"inicio_plan\": \"{{dos_antes}}-10-01\",\n  \"fin_plan\": \"{{dos_antes}}-10-31\",\n  \"inicio_liquidacion\": \"{{anio}}-01-01\",\n  \"fin_liquidacion\": \"{{anio}}-01-31\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Datos de prueba disponibles\", () => pm.expect(Boolean([201, 409].includes(pm.response.code))).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Registrar parámetros del año del reparto",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/parametros",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"anio\": {{anio}},\n  \"inicio_plan\": \"{{anterior}}-10-01\",\n  \"fin_plan\": \"{{anterior}}-10-31\",\n  \"inicio_liquidacion\": \"{{siguiente}}-01-01\",\n  \"fin_liquidacion\": \"{{siguiente}}-01-31\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Datos de prueba disponibles\", () => pm.expect(Boolean([201, 409].includes(pm.response.code))).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Registrar plan del hogar",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/planes-inversion",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tipo_beneficiario\": \"hogar\",\n  \"codigo_beneficiario\": \"{{codigo_hogar}}\",\n  \"anio\": {{anio}},\n  \"periodo\": \"{{anterior}} - {{anio}}\",\n  \"fecha_entrega\": \"{{anterior}}-10-15\",\n  \"descripcion\": \"Plan de prueba\",\n  \"monto_solicitado\": \"200.00\",\n  \"detalle\": [\n    {\n      \"descripcion\": \"Compra\",\n      \"proveedor\": \"Proveedor de prueba\",\n      \"proforma\": \"P-01\",\n      \"cantidad\": 1,\n      \"precio_unitario\": \"200.00\",\n      \"subtotal\": \"200.00\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Datos de prueba disponibles\", () => pm.expect(Boolean([201, 409].includes(pm.response.code))).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Registrar liquidación anterior del hogar",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/liquidaciones",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tipo_beneficiario\": \"hogar\",\n  \"codigo_beneficiario\": \"{{codigo_hogar}}\",\n  \"anio\": {{anterior}},\n  \"periodo\": \"{{dos_antes}} - {{anterior}}\",\n  \"fecha_entrega\": \"{{anio}}-01-15\",\n  \"descripcion\": \"Liquidación de prueba\",\n  \"monto_otorgado\": \"100.00\",\n  \"monto_aplicado\": \"90.00\",\n  \"saldo_sin_usar\": \"10.00\",\n  \"detalle\": [\n    {\n      \"descripcion\": \"Compra\",\n      \"proveedor\": \"Proveedor de prueba\",\n      \"factura\": \"F-01\",\n      \"monto_requerido\": \"100.00\",\n      \"monto_asignado\": \"90.00\",\n      \"monto_faltante\": \"10.00\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Datos de prueba disponibles\", () => pm.expect(Boolean([201, 409].includes(pm.response.code))).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Leer datos del hogar para el cálculo",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/distribucion/insumos/hogar/{{anio}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const datos = pm.response.json();",
+              "const fila = datos.beneficiarios.find(x => x.codigo === pm.variables.replaceIn(\"{{codigo_hogar}}\"));",
+              "pm.test(\"Encuentra el plan actual y la liquidación anterior\", () => pm.expect(Boolean(fila?.plan?.monto_solicitado === \"200.00\" && fila?.liquidacion_anterior?.saldo_sin_usar === \"10.00\")).to.equal(true));",
+              "pm.test(\"Conserva los datos de la categoría\", () => pm.expect(Boolean(fila?.puntaje === 4 && fila?.poblacion_anual === 35)).to.equal(true));",
+              "pm.test(\"Consulta beneficio y ambos parámetros\", () => pm.expect(Boolean(datos.beneficio?.monto === \"1000.00\" && datos.parametros?.anio === Number(pm.variables.get(\"anio\")) && datos.parametros_anterior?.anio === Number(pm.variables.get(\"anterior\")))).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Registrar plan del institucion",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/planes-inversion",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tipo_beneficiario\": \"institucion\",\n  \"codigo_beneficiario\": \"{{codigo_institucion}}\",\n  \"anio\": {{anio}},\n  \"periodo\": \"{{anterior}} - {{anio}}\",\n  \"fecha_entrega\": \"{{anterior}}-11-01\",\n  \"descripcion\": \"Plan de prueba\",\n  \"monto_solicitado\": \"200.00\",\n  \"detalle\": [\n    {\n      \"descripcion\": \"Compra\",\n      \"proveedor\": \"Proveedor de prueba\",\n      \"proforma\": \"P-01\",\n      \"cantidad\": 1,\n      \"precio_unitario\": \"200.00\",\n      \"subtotal\": \"200.00\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Datos de prueba disponibles\", () => pm.expect(Boolean([201, 409].includes(pm.response.code))).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Registrar liquidación anterior del institucion",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/liquidaciones",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tipo_beneficiario\": \"institucion\",\n  \"codigo_beneficiario\": \"{{codigo_institucion}}\",\n  \"anio\": {{anterior}},\n  \"periodo\": \"{{dos_antes}} - {{anterior}}\",\n  \"fecha_entrega\": \"{{anio}}-01-15\",\n  \"descripcion\": \"Liquidación de prueba\",\n  \"monto_otorgado\": \"100.00\",\n  \"monto_aplicado\": \"90.00\",\n  \"saldo_sin_usar\": \"10.00\",\n  \"detalle\": [\n    {\n      \"descripcion\": \"Compra\",\n      \"proveedor\": \"Proveedor de prueba\",\n      \"factura\": \"F-01\",\n      \"monto_requerido\": \"100.00\",\n      \"monto_asignado\": \"90.00\",\n      \"monto_faltante\": \"10.00\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Datos de prueba disponibles\", () => pm.expect(Boolean([201, 409].includes(pm.response.code))).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Leer datos del institucion para el cálculo",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/distribucion/insumos/institucion/{{anio}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const datos = pm.response.json();",
+              "const fila = datos.beneficiarios.find(x => x.codigo === pm.variables.replaceIn(\"{{codigo_institucion}}\"));",
+              "pm.test(\"Encuentra el plan actual y la liquidación anterior\", () => pm.expect(Boolean(fila?.plan?.monto_solicitado === \"200.00\" && fila?.liquidacion_anterior?.saldo_sin_usar === \"10.00\")).to.equal(true));",
+              "pm.test(\"Conserva los datos de la categoría\", () => pm.expect(Boolean(fila?.descripcion_funciones === \"Organiza actividades culturales\")).to.equal(true));",
+              "pm.test(\"Consulta beneficio y ambos parámetros\", () => pm.expect(Boolean(datos.beneficio?.monto === \"1000.00\" && datos.parametros?.anio === Number(pm.variables.get(\"anio\")) && datos.parametros_anterior?.anio === Number(pm.variables.get(\"anterior\")))).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Guardar resultado ficticio del hogar",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/distribuciones/lotes/hogar/{{anio}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"resultados\": [\n    {\n      \"codigo_beneficiario\": \"{{codigo_hogar}}\",\n      \"elegible\": true,\n      \"monto_solicitado\": \"200.00\",\n      \"monto_otorgado\": \"150.00\",\n      \"motivos_rechazo\": []\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Guardar rechazo ficticio de la institución",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/distribuciones/lotes/institucion/{{anio}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"resultados\": [\n    {\n      \"codigo_beneficiario\": \"{{codigo_institucion}}\",\n      \"elegible\": false,\n      \"monto_solicitado\": \"200.00\",\n      \"monto_otorgado\": \"0.00\",\n      \"motivos_rechazo\": [\n        \"Plan presentado fuera de plazo (dato de prueba).\"\n      ]\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Repetir el lote del hogar",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/distribuciones/lotes/hogar/{{anio}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"resultados\": [\n    {\n      \"codigo_beneficiario\": \"{{codigo_hogar}}\",\n      \"elegible\": true,\n      \"monto_solicitado\": \"200.00\",\n      \"monto_otorgado\": \"150.00\",\n      \"motivos_rechazo\": []\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rechazar beneficiario repetido",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/distribuciones/lotes/hogar/{{anio}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"resultados\": [\n    {\n      \"codigo_beneficiario\": \"{{codigo_hogar}}\",\n      \"elegible\": true,\n      \"monto_solicitado\": \"200.00\",\n      \"monto_otorgado\": \"150.00\",\n      \"motivos_rechazo\": []\n    },\n    {\n      \"codigo_beneficiario\": \"{{codigo_hogar}}\",\n      \"elegible\": true,\n      \"monto_solicitado\": \"200.00\",\n      \"monto_otorgado\": \"150.00\",\n      \"motivos_rechazo\": []\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rechazar código inexistente",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/distribuciones/lotes/institucion/{{anio}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"resultados\": [\n    {\n      \"codigo_beneficiario\": \"NO-EXISTE-REPARTO\",\n      \"elegible\": false,\n      \"monto_solicitado\": \"200.00\",\n      \"monto_otorgado\": \"0.00\",\n      \"motivos_rechazo\": [\n        \"Plan presentado fuera de plazo (dato de prueba).\"\n      ]\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Consultar listado que usa el menú",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/distribuciones/{{anio}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const filas = pm.response.json();",
+              "pm.test(\"El hogar tiene una sola fila, con ₡150\", () => pm.expect(Boolean(filas.filter(f => f.codigo_beneficiario === pm.variables.get(\"codigo_hogar\") && f.elegible && f.monto_otorgado === \"150.00\").length === 1)).to.equal(true));",
+              "pm.test(\"Se conserva el rechazo de la otra categoría\", () => pm.expect(Boolean(filas.some(f => f.codigo_beneficiario === pm.variables.get(\"codigo_institucion\") && !f.elegible && f.motivos_rechazo.length === 1))).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Consultar rechazo individual",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/distribuciones/institucion/{{anio}}/{{codigo_institucion}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const fila = pm.response.json();",
+              "pm.test(\"Rechazo guardado en MongoDB\", () => pm.expect(Boolean(!fila.elegible && fila.monto_otorgado === \"0.00\" && fila.motivos_rechazo[0].includes(\"fuera de plazo\"))).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

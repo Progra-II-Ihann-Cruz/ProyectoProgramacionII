@@ -359,3 +359,53 @@ El menú y Postman consultan los resultados calculados con las rutas
 | `404` | Falta el beneficio anual. |
 | `409` | Faltan los parámetros del año solicitado o del anterior. |
 | `503` | Falló la consulta a MongoDB. |
+
+### Datos de entrada del reparto
+
+`GET /api/distribucion/insumos/<tipo>/<anio>` lee el beneficio y los
+parámetros del año, los parámetros del año anterior y el padrón de la
+categoría. Cada beneficiario incluye su `plan` del año solicitado y su
+`liquidacion_anterior`. Si falta alguno de esos registros, su campo vale
+`null`. Las fechas y montos corresponden a lo registrado en MongoDB.
+
+Para hogares se incluyen `puntaje`, `poblacion_anual`, `tipo_atencion`,
+`tipo_poblacion` y `horario_atencion`. Para instituciones se incluye
+`descripcion_funciones`. La consulta sirve para preparar la entrada del
+algoritmo. El modelo actual no guarda un porcentaje institucional ni una
+ponderación de disponibilidad para hogares.
+
+### Guardar los resultados de hogares e instituciones
+
+`POST /api/distribuciones/lotes/<tipo>/<anio>` guarda los resultados ya
+calculados de una categoría y año. La ruta acepta `hogar` e `institucion`.
+Cada fila usa los mismos campos que el registro individual. El tipo y el año
+se toman de la URL.
+
+```json
+{
+  "resultados": [
+    {
+      "codigo_beneficiario": "3-000-008891",
+      "elegible": true,
+      "monto_solicitado": "200.00",
+      "monto_otorgado": "150.00",
+      "motivos_rechazo": []
+    }
+  ]
+}
+```
+
+Devuelve `200 OK` con la cantidad de filas guardadas. Repetir el POST
+reemplaza el lote completo de esa categoría y año en una sola escritura.
+El hogar y la institución guardan sus lotes en `distribuciones_hogares` y
+`distribuciones_instituciones`, respectivamente. Los GET de distribución
+que usa el menú consultan los lotes y los registros individuales.
+
+Un lote inválido o con códigos repetidos devuelve `400`. Un beneficiario
+inexistente en la categoría devuelve `404`. Los registros individuales de
+esa categoría y año se conservan con `409`. El cálculo definitivo de
+hogares e instituciones se podrá conectar después a este guardado.
+
+La colección [Distribución de hogares e instituciones](Distribucion_Hogares_Instituciones.postman_collection.json)
+registra datos de prueba, consulta los insumos y guarda montos y rechazos
+ficticios para comprobar el flujo de la API y el menú.

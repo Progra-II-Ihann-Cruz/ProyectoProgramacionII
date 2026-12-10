@@ -11,7 +11,7 @@ Student......: Ihann Cruz Rosales
 
 from decimal import localcontext
 
-from models.distribucion import leer_datos_juntas_distribucion
+from models.distribucion import leer_datos_distribucion
 from models.liquidacion import Liquidacion
 from models.plan_inversion import PlanInversion
 from services.distribucion_service import calcular_distribucion
@@ -25,7 +25,7 @@ def entrega_en_plazo(documento, parametros, campos_plazo):
 
 def calcular_juntas(beneficio, parametros_plan, parametros_liquidacion):
     anio = beneficio['anio']
-    juntas, planes, liquidaciones = leer_datos_juntas_distribucion(anio)
+    juntas, planes, liquidaciones = leer_datos_distribucion('junta', anio)
     padron = []
     for junta in juntas:
         codigo = junta['codigo']
