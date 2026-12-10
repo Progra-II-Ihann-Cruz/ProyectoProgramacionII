@@ -14,7 +14,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
-from test_carga_excel import LIQUIDACION, METADATOS, PLAN, libro_municipal
+from tests.test_carga_excel import LIQUIDACION, METADATOS, PLAN, libro_municipal
 from views.carga_excel import cargar_excel
 
 

@@ -269,3 +269,47 @@ devuelven en `rechazos`, con una lista de motivos. Estas reglas son provisionale
 no se han definido umbrales ni criterios propios del programa de beneficios.
 
 Este endpoint clasifica los requisitos que recibe y devuelve los motivos. No calcula montos ni guarda resultados. El guardado y la consulta en MongoDB se hacen por separado mediante las rutas de /api/distribuciones.
+
+## Cálculo de distribución en pruebas
+
+`POST /api/distribucion/calcular` recibe el presupuesto y el padrón por JSON.
+Devuelve la asignación calculada. La lectura y el guardado en MongoDB quedan
+pendientes.
+
+El presupuesto se divide por defecto en 50% juntas, 15% hogares y 35%
+instituciones. Los porcentajes pueden enviarse en `porcentajes`, pero siempre
+deben sumar 100.
+
+Cada beneficiario requiere `codigo`, `nombre` y una comprobación positiva del
+período anterior mediante `periodo_anterior_liquidado: true` o mediante
+`liquidacion_anterior: {"estado": "liquidada"}`. También se validan requisitos,
+vencimiento y datos propios de la categoría.
+
+```json
+{
+  "presupuesto": 100000,
+  "fecha_evaluacion": "2026-12-07",
+  "juntas": [{
+    "codigo": "J-001", "nombre": "Junta A", "cantidad_alumnos": 250,
+    "vencimiento": "2027-12-31", "periodo_anterior_liquidado": true
+  }],
+  "hogares": [{
+    "codigo": "H-001", "nombre": "Hogar A", "peso_excel": 1.5,
+    "periodo_anterior_liquidado": true
+  }],
+  "instituciones": [{
+    "codigo": "I-001", "nombre": "Institución A",
+    "periodo_anterior_liquidado": true
+  }]
+}
+```
+
+Las juntas se ponderan por `cantidad_alumnos`. Los hogares se ponderan por
+`peso_excel`, `monto_excel` o `puntaje_excel`; ese valor debe venir del Excel
+oficial. Las instituciones se reparten equitativamente cuando faltan `peso` o
+`porcentaje`. Esta versión también redistribuye los fondos de una
+categoría vacía entre las asignaciones restantes. Las reglas definitivas
+de hogares, instituciones y redistribución quedan pendientes de validación.
+
+La respuesta contiene `fondos_por_tipo`, `asignaciones`, `rechazos` con motivos
+automáticos y un `resumen`.
