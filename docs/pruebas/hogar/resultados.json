@@ -1,0 +1,100 @@
+{
+  "commit": "c361e13",
+  "http": [
+    [
+      "GET",
+      "/api/hogares/3-000-250045099",
+      200
+    ],
+    [
+      "POST",
+      "/api/planes-inversion",
+      201
+    ],
+    [
+      "POST",
+      "/api/liquidaciones",
+      201
+    ],
+    [
+      "POST",
+      "/api/planes-inversion",
+      409
+    ],
+    [
+      "POST",
+      "/api/liquidaciones",
+      409
+    ],
+    [
+      "GET",
+      "/api/planes-inversion/hogar/2094/3-000-250045099",
+      200
+    ],
+    [
+      "GET",
+      "/api/liquidaciones/hogar/2094/3-000-250045099",
+      200
+    ]
+  ],
+  "documentos": {
+    "planes-inversion": {
+      "anio": 2094,
+      "codigo_beneficiario": "3-000-250045099",
+      "descripcion": "Equipo del hogar",
+      "detalle": [
+        {
+          "cantidad": 4,
+          "descripcion": "Sillas",
+          "precio_unitario": "25000.00",
+          "proforma": "P-01",
+          "proveedor": "Proveedor A",
+          "subtotal": "100000.00"
+        },
+        {
+          "cantidad": 1,
+          "descripcion": "Mesa",
+          "precio_unitario": "50000.00",
+          "proforma": "P-02",
+          "proveedor": "Proveedor B",
+          "subtotal": "50000.00"
+        }
+      ],
+      "estado_plazo": "sin_parametros",
+      "fecha_entrega": "2093-10-01",
+      "monto_solicitado": "150000.00",
+      "periodo": "2093 - 2094",
+      "tipo_beneficiario": "hogar"
+    },
+    "liquidaciones": {
+      "anio": 2094,
+      "codigo_beneficiario": "3-000-250045099",
+      "descripcion": "Liquidación del equipo",
+      "detalle": [
+        {
+          "descripcion": "Sillas",
+          "factura": "F-01",
+          "monto_asignado": "80000.00",
+          "monto_faltante": "20000.00",
+          "monto_requerido": "100000.00",
+          "proveedor": "Proveedor A"
+        },
+        {
+          "descripcion": "Mesa",
+          "factura": "F-02",
+          "monto_asignado": "30000.00",
+          "monto_faltante": "20000.00",
+          "monto_requerido": "50000.00",
+          "proveedor": "Proveedor B"
+        }
+      ],
+      "estado_plazo": "sin_parametros",
+      "fecha_entrega": "2095-01-15",
+      "monto_aplicado": "110000.00",
+      "monto_otorgado": "120000.00",
+      "periodo": "2093 - 2094",
+      "saldo_sin_usar": "10000.00",
+      "tipo_beneficiario": "hogar"
+    }
+  }
+}
