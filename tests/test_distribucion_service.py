@@ -41,12 +41,24 @@ class DistribucionServiceTest(unittest.TestCase):
         self.assertIn('La personería o inscripción está vencida.', motivos)
         self.assertIn('No se comprobó la liquidación del período anterior.', motivos)
 
-    def test_redistribuye_categoria_vacia(self):
+    def test_categoria_sin_elegibles_conserva_fondos_pendientes(self):
         data = self.base()
-        data['hogares'] = []
+        data['juntas'][0]['periodo_anterior_liquidado'] = False
         resultado = calcular_distribucion(data)
-        self.assertEqual(resultado['resumen']['sobrante_redistribuido'], '150.00')
-        self.assertEqual(resultado['resumen']['asignado'], '1000.00')
+        montos = {item['codigo']: item['monto'] for item in resultado['asignaciones']}
+        self.assertEqual(montos, {'H1': '150.00', 'I1': '350.00'})
+        self.assertEqual(resultado['pendiente_por_tipo'], {'juntas': '500.00'})
+        self.assertEqual(resultado['resumen']['pendiente_asignar'], '500.00')
+        self.assertEqual(resultado['resumen']['sobrante_redistribuido'], '0.00')
+        self.assertEqual(resultado['resumen']['asignado'], '500.00')
+
+    def test_sin_beneficiarios_todo_el_presupuesto_queda_pendiente(self):
+        data = {'presupuesto': '1000.00'}
+        resultado = calcular_distribucion(data)
+        self.assertEqual(resultado['resumen']['asignado'], '0.00')
+        self.assertEqual(resultado['resumen']['pendiente_asignar'], '1000.00')
+        self.assertEqual(resultado['resumen']['rechazadas'], 0)
+        self.assertEqual(resultado['asignaciones'], [])
 
     def test_porcentajes_invalidos(self):
         data = self.base()

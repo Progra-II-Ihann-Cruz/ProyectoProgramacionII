@@ -179,35 +179,23 @@ def calcular_distribucion(data, hoy=None):
     asignaciones = []
     montos_por_tipo = _redondear_asignaciones(porcentajes, presupuesto, list(porcentajes.values()))
     fondos = dict(zip(porcentajes, montos_por_tipo))
-    sobrantes = Decimal('0.00')
+    pendientes = {}
     for tipo, fondo in fondos.items():
         candidatos = elegibles[tipo]
         pesos = [item['peso'] for item in candidatos]
-        montos = _redondear_asignaciones(candidatos, fondo, pesos)
-        if candidatos and sum(pesos, Decimal('0')) <= 0:
+        if sum(pesos, Decimal('0')) <= 0:
             for item in candidatos:
                 rechazos.append({'tipo': tipo, 'indice': item['indice'], 'codigo': item.get('codigo'),
                                  'nombre': item.get('nombre'),
                                  'motivos': ['No tiene un peso oficial válido para distribuir los fondos.']})
             elegibles[tipo] = []
-            sobrantes += fondo
+            if fondo > 0:
+                pendientes[tipo] = fondo
             continue
-        if not candidatos:
-            sobrantes += fondo
+        montos = _redondear_asignaciones(candidatos, fondo, pesos)
         for item, monto in zip(candidatos, montos):
             asignaciones.append({'tipo': tipo, 'codigo': item.get('codigo'), 'nombre': item.get('nombre'),
                                  'peso': str(item['peso']), 'monto': str(monto)})
-
-    # Regla general de redistribución: fondos sin candidatos se reparten entre
-    # todos los elegibles restantes usando el mismo peso de cada categoría.
-    if sobrantes and asignaciones:
-        pesos = [_number(item['peso']) for item in asignaciones]
-        extras = _redondear_asignaciones(asignaciones, sobrantes, pesos)
-        for item, extra in zip(asignaciones, extras):
-            item['monto'] = str(_money(_number(item['monto']) + extra))
-    elif sobrantes:
-        rechazos.append({'tipo': 'sistema', 'indice': None, 'codigo': None, 'nombre': None,
-                         'motivos': ['No existen beneficiarios elegibles para redistribuir los fondos sobrantes.']})
 
     return {
         'estado': 'ok',
@@ -215,9 +203,11 @@ def calcular_distribucion(data, hoy=None):
         'presupuesto': str(_money(presupuesto)),
         'porcentajes': {tipo: str(valor) for tipo, valor in porcentajes.items()},
         'fondos_por_tipo': {tipo: str(valor) for tipo, valor in fondos.items()},
+        'pendiente_por_tipo': {tipo: str(valor) for tipo, valor in pendientes.items()},
         'resumen': {'total': len(todos), 'elegibles': sum(map(len, elegibles.values())),
-                    'rechazadas': len(rechazos), 'asignado': str(sum((_number(x['monto']) for x in asignaciones), Decimal('0'))),
-                    'sobrante_redistribuido': str(_money(sobrantes))},
+                    'rechazadas': len(rechazos), 'asignado': str(sum((_number(x['monto']) for x in asignaciones), Decimal('0.00'))),
+                    'pendiente_asignar': str(sum(pendientes.values(), Decimal('0.00'))),
+                    'sobrante_redistribuido': '0.00'},
         'elegibilidad': {tipo: [item['codigo'] for item in items] for tipo, items in elegibles.items()},
         'asignaciones': asignaciones,
         'rechazos': rechazos
