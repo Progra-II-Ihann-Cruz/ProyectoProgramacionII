@@ -17,7 +17,8 @@ from decimal import Decimal, ROUND_DOWN, ROUND_HALF_UP
 
 
 DEFAULT_PERCENTAGES = {'juntas': Decimal('50'), 'hogares': Decimal('15'), 'instituciones': Decimal('35')}
-HOUSEHOLD_PARTS = Decimal('25')
+HOUSEHOLD_MAX_RATE = Decimal('3')
+HOUSEHOLD_AVAILABILITY = {'Temporal': 1, 'Permanente': 2, 'Ambas': 3}
 INSTITUTION_FIXED_PERCENTAGES = {
     'deportes': Decimal('5'), 'limpieza_playa': Decimal('4'), 'imas': Decimal('2'),
     'ccss': Decimal('2'), 'bomberos': Decimal('2'), 'ict': Decimal('1.5'),
@@ -117,30 +118,39 @@ def _peso(beneficiario, tipo):
     if tipo == 'hogares':
         puntaje = beneficiario.get('puntaje')
         atencion = beneficiario.get('tipo_atencion')
-        if type(puntaje) is not int or not 1 <= puntaje <= 5 or atencion not in ('Temporal', 'Permanente', 'Ambas'):
+        if type(puntaje) is not int or not 1 <= puntaje <= 5 or atencion not in tuple(HOUSEHOLD_AVAILABILITY):
             return Decimal('0')
         return Decimal('1')
     return _number(beneficiario.get('peso', beneficiario.get('porcentaje')), Decimal('1'))
 
 
 def _repartir_hogares(items, fondo):
-    """Divide el fondo en cuatro partes: puntos, personas, disponibilidad e igualdad."""
+    """Aplica las reservas y los porcentajes del Excel de hogares."""
+    nombres = ('puntos', 'personas', 'disponibilidad', 'igualitario')
     if not items or fondo <= 0:
         ceros = [Decimal('0.00')] * len(items)
-        return ceros, {nombre: ceros[:] for nombre in ('puntos', 'personas', 'disponibilidad', 'igualitario')}
-    partes = _redondear_asignaciones([None] * 4, fondo, [HOUSEHOLD_PARTS] * 4)
-    total_puntos = [Decimal(item['puntaje']) / 2 + Decimal('0.5') for item in items]
-    total_atencion = [Decimal({'Temporal': 1, 'Permanente': 2, 'Ambas': 3}[item['tipo_atencion']]) for item in items]
-    iguales = [Decimal('1')] * len(items)
+        return ceros, {nombre: ceros[:] for nombre in nombres}
+
+    cantidad = len(items)
+    reserva = 2 * HOUSEHOLD_MAX_RATE * cantidad
+    if reserva > 100:
+        raise ValueError('La reserva máxima para hogares supera su fondo. Revisá los porcentajes del padrón.')
+
+    puntos = [Decimal(item['puntaje']) / 2 + Decimal('0.5') for item in items]
+    disponibilidad = [Decimal(HOUSEHOLD_AVAILABILITY[item['tipo_atencion']]) for item in items]
     poblaciones = [_number(item.get('poblacion_anual')) for item in items]
-    if sum(poblaciones, Decimal('0')) <= 0:
-        poblaciones = iguales
-    pesos = [total_puntos, poblaciones, total_atencion, iguales]
-    nombres = ('puntos', 'personas', 'disponibilidad', 'igualitario')
-    detalle = {}
-    for nombre, parte, parte_pesos in zip(nombres, partes, pesos):
-        montos = _redondear_asignaciones(items, parte, parte_pesos)
-        detalle[nombre] = montos
+    total_personas = sum(poblaciones)
+    if not total_personas:
+        poblaciones = [Decimal('1')] * cantidad
+        total_personas = cantidad
+    personas = [poblacion * (100 - reserva) / total_personas for poblacion in poblaciones]
+    remanente = (reserva - sum(puntos) - sum(disponibilidad)) / cantidad
+    pesos = puntos + personas + disponibilidad + [remanente] * cantidad
+    montos = _redondear_asignaciones(pesos, fondo, pesos)
+    detalle = {
+        nombre: montos[i * cantidad:(i + 1) * cantidad]
+        for i, nombre in enumerate(nombres)
+    }
     return [sum(valores) for valores in zip(*detalle.values())], detalle
 
 
@@ -155,21 +165,15 @@ def _repartir_instituciones(items, fondo):
         categoria = item.get('categoria_distribucion', 'otra')
         if categoria in INSTITUTION_FIXED_PERCENTAGES:
             por_categoria.setdefault(categoria, []).append(indice)
-    comprometido = Decimal('0')
     for categoria, indices in por_categoria.items():
-        cuota = fondo * INSTITUTION_FIXED_PERCENTAGES[categoria] / 100
+        cuota = (fondo * INSTITUTION_FIXED_PERCENTAGES[categoria] / 100).quantize(CENT, ROUND_DOWN)
         montos = _redondear_asignaciones(indices, cuota, [Decimal('1')] * len(indices))
         for indice, monto in zip(indices, montos):
             fijas[indice] += monto
-        comprometido += cuota
-    remanente = max(Decimal('0'), fondo - comprometido)
+    remanente = fondo - sum(fijas)
     extras = _redondear_asignaciones(items, remanente, [Decimal('1')] * len(items))
     totales = [base + extra for base, extra in zip(fijas, extras)]
-    diferencia = _money(fondo) - sum(totales, Decimal('0.00'))
-    if diferencia:
-        extras[0] += diferencia
-        totales[0] += diferencia
-    return totales, fijas, extras, _money(remanente)
+    return totales, fijas, extras, remanente
 
 
 def _validar_porcentajes(data):
@@ -184,6 +188,12 @@ def _validar_porcentajes(data):
     if any(valor < 0 for valor in porcentajes.values()) or sum(porcentajes.values()) != 100:
         raise ValueError('Los porcentajes de juntas, hogares e instituciones deben sumar 100.')
     return porcentajes
+
+
+def calcular_fondos_por_tipo(presupuesto, porcentajes=None):
+    porcentajes = DEFAULT_PERCENTAGES if porcentajes is None else porcentajes
+    montos = _redondear_asignaciones(porcentajes, presupuesto, list(porcentajes.values()))
+    return dict(zip(porcentajes, montos))
 
 
 def _redondear_asignaciones(items, total, pesos):
@@ -225,18 +235,24 @@ def calcular_distribucion(data, hoy=None):
         for indice, beneficiario in enumerate(beneficiarios, start=1):
             motivos = _motivos_basicos(beneficiario, hoy)
             registro = {'tipo': tipo, 'indice': indice, **(beneficiario if isinstance(beneficiario, dict) else {})}
+            peso = _peso(registro, tipo)
+            if tipo == 'hogares' and peso <= 0:
+                motivos.append('Indicá un puntaje de 1 a 5 y un tipo de atención válido.')
+            if tipo == 'instituciones' and registro.get('categoria_distribucion', 'otra') not in (
+                *INSTITUTION_FIXED_PERCENTAGES, 'otra'
+            ):
+                motivos.append('La categoría de distribución institucional no es válida.')
             if motivos:
                 rechazos.append({'tipo': tipo, 'indice': indice,
                                  'codigo': registro.get('codigo'), 'nombre': registro.get('nombre'),
                                  'motivos': motivos})
             else:
-                registro['peso'] = _peso(beneficiario, tipo)
+                registro['peso'] = peso
                 elegibles[tipo].append(registro)
             todos.append(registro)
 
     asignaciones = []
-    montos_por_tipo = _redondear_asignaciones(porcentajes, presupuesto, list(porcentajes.values()))
-    fondos = dict(zip(porcentajes, montos_por_tipo))
+    fondos = calcular_fondos_por_tipo(presupuesto, porcentajes)
     pendientes = {}
     sobrante_redistribuido = Decimal('0.00')
     for tipo, fondo in fondos.items():

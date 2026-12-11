@@ -94,7 +94,7 @@ def actualizar_institucion(codigo):
         return jsonify({'mensaje': 'La personería debe coincidir con el código de la URL.'}), 400
 
     try:
-        actualizada = institucion.actualizar()
+        actualizada = institucion.actualizar(conservar_categoria='categoria_distribucion' not in datos)
     except PyMongoError as error:
         print(error)
         abort(503)

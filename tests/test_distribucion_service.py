@@ -12,7 +12,7 @@ Student......: Kener Rivas Amador
 import unittest
 from decimal import Decimal
 
-from services.distribucion_service import calcular_distribucion
+from services.distribucion_service import calcular_distribucion, calcular_fondos_por_tipo
 
 
 class DistribucionServiceTest(unittest.TestCase):
@@ -108,7 +108,24 @@ class DistribucionServiceTest(unittest.TestCase):
         montos = {fila['codigo']: fila['monto'] for fila in resultado['asignaciones']
                   if fila['tipo'] == 'hogares'}
         self.assertEqual(sum((Decimal(valor) for valor in montos.values()), Decimal('0')), Decimal('150.00'))
-        self.assertEqual(montos, {'H1': '50.01', 'H2': '99.99'})
+        self.assertEqual(montos, {'H1': '39.75', 'H2': '110.25'})
+
+    def test_reproduce_componentes_de_la_hoja_de_referencia_de_hogares(self):
+        datos = {'presupuesto': '700000000.00', 'hogares': [
+            {'codigo': f'H{indice}', 'nombre': f'Hogar {indice}', 'puntaje': puntaje,
+             'tipo_atencion': atencion, 'poblacion_anual': poblacion, 'periodo_anterior_liquidado': True}
+            for indice, (puntaje, atencion, poblacion) in enumerate(
+                [(1, 'Permanente', 187), (5, 'Ambas', 335), (3, 'Permanente', 120),
+                 (3, 'Permanente', 118), (5, 'Ambas', 125)])
+        ]}
+        resultado = calcular_distribucion(datos)
+        filas = resultado['asignaciones']
+        self.assertEqual(resultado['fondos_por_tipo']['hogares'], '105000000.00')
+        self.assertEqual(sum(Decimal(fila['monto']) for fila in filas), Decimal('105000000.00'))
+        componentes = filas[0]['detalle_componentes']
+        self.assertEqual(componentes['puntos'], '1050000.00')
+        self.assertEqual(componentes['disponibilidad'], '2100000.00')
+        self.assertEqual(componentes['igualitario'], '1470000.00')
 
     def test_instituciones_aplica_cuota_y_reparte_sobrante_igual(self):
         data = self.base()
@@ -123,6 +140,34 @@ class DistribucionServiceTest(unittest.TestCase):
                   if fila['tipo'] == 'instituciones'}
         self.assertEqual(montos, {'I1': '183.75', 'I2': '166.25'})
         self.assertEqual(resultado['resumen']['sobrante_redistribuido'], '332.50')
+
+    def test_hogar_invalido_no_impide_calcular_el_resto_del_padron(self):
+        data = self.base()
+        data['hogares'].append({
+            'codigo': 'H2', 'nombre': 'Hogar incompleto', 'tipo_atencion': 'Permanente',
+            'periodo_anterior_liquidado': True,
+        })
+        resultado = calcular_distribucion(data)
+        self.assertEqual(resultado['elegibilidad']['hogares'], ['H1'])
+        self.assertEqual(resultado['rechazos'][0]['codigo'], 'H2')
+
+    def test_fondos_por_tipo_suman_el_presupuesto_con_centavos(self):
+        fondos = calcular_fondos_por_tipo(Decimal('0.11'))
+        self.assertEqual(sum(fondos.values()), Decimal('0.11'))
+        self.assertEqual(fondos['instituciones'], Decimal('0.04'))
+
+    def test_remanente_institucional_conserva_centavos(self):
+        data = self.base()
+        data['presupuesto'] = '0.17'
+        data['porcentajes'] = {'juntas': 0, 'hogares': 0, 'instituciones': 100}
+        data['instituciones'] = [
+            dict(data['instituciones'][0], codigo=f'I{indice}', categoria_distribucion=categoria)
+            for indice, categoria in enumerate(('deportes', 'limpieza_playa', 'parque_marino', 'mantenimiento_vial'))
+        ]
+        resultado = calcular_distribucion(data)
+        filas = [fila for fila in resultado['asignaciones'] if fila['tipo'] == 'instituciones']
+        self.assertEqual(sum(Decimal(f['monto']) for f in filas), Decimal('0.17'))
+        self.assertTrue(all(Decimal(monto) >= 0 for f in filas for monto in f['detalle_componentes'].values()))
 
 
 if __name__ == '__main__':

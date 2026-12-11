@@ -1,5 +1,42 @@
 # Pruebas del menú de Ley Caldera
 
+## Prueba final de las tres categorías
+
+Con MongoDB activo, iniciá `python api.py` y en otra terminal ejecutá
+`python -m views.menu --api http://127.0.0.1:5000`. Usá el puerto que muestra
+Flask.
+
+1. Importá [Prueba_Final.postman_collection.json](Prueba_Final.postman_collection.json)
+   y ejecutá solo la carpeta **Preparación**. Esto deja listos los registros,
+   plazos, planes y liquidaciones de prueba. El reparto usa el año `2077`.
+2. En el menú entrá a **Distribución**, escribí `2077`, elegí **Juntas**,
+   presioná **Ejecutar reparto** y confirmá. Repetí con **Hogares** e
+   **Instituciones**.
+3. Elegí **Todos** y presioná **Consultar**. Verificá las filas de la tabla.
+   Seleccioná la junta C para ver el motivo de rechazo por plan fuera de plazo.
+   Si hay otros beneficiarios en tu base, pueden aparecer con sus propios rechazos.
+
+| Beneficiario | Código | Otorgado |
+|---|---|---:|
+| Junta A | `JUN-FINAL-2077-A` | ₡125,00 |
+| Junta B | `JUN-FINAL-2077-B` | ₡375,00 |
+| Junta C | `JUN-FINAL-2077-C` | ₡0,00 |
+| Hogar A | `3-000-007771` | ₡39,75 |
+| Hogar B | `3-000-007772` | ₡110,25 |
+| Institución A | `3-000-007773` | ₡183,75 |
+| Institución B | `3-000-007774` | ₡166,25 |
+
+El total otorgado debe ser ₡1.000. Podés volver a guardar una categoría y
+consultar de nuevo para verificar que cada beneficiario salga una sola vez.
+Después, en **Resumen de liquidación**, elegí **Instituciones**, año `2076`
+y código `3-000-007773`. Debe mostrar ₡100 otorgados, ₡90 aplicados y
+₡10 sin usar.
+
+Para repetir la importación de Excel desde el menú, seguí
+[los casos de prueba de Federick](pruebas/hogar/LEEME.txt) para hogar y
+[la guía de carga](carga_excel.md) para los originales del Liceo de Esparza
+y Casa de la Cultura.
+
 Esta guía trae datos ficticios para probar **Guardar, Buscar y Modificar**
 en los cinco formularios y consultar **Distribución** y **Resumen de
 liquidación**. Copiá cada valor en su campo. El menú prepara el JSON y lo

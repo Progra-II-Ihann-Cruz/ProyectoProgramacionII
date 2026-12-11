@@ -313,12 +313,14 @@ vencimiento y datos propios de la categoría.
 }
 ```
 
-Las juntas se distribuyen proporcionalmente a `cantidad_alumnos`. El fondo de
-hogares se divide en cuatro partes iguales: 25% por puntaje, 25% por población
-anual atendida, 25% por disponibilidad y 25% en partes iguales. Para puntaje,
-los valores 1 a 5 se convierten en pesos 1, 1.5, 2, 2.5 y 3; para disponibilidad,
-`Temporal`, `Permanente` y `Ambas` usan pesos 1, 2 y 3. Cada parte se distribuye
-proporcionalmente a su peso y los centavos se asignan por restos mayores.
+Las juntas se distribuyen proporcionalmente a `cantidad_alumnos`. En hogares,
+la hoja de referencia reserva hasta 3% del fondo por hogar para puntos y otro
+3% por hogar para disponibilidad. Del fondo restante se obtiene un monto por
+persona atendida. De las reservas se paga el porcentaje de cada hogar y lo que
+queda de ambas reservas se reparte por igual entre los hogares elegibles.
+El puntaje de 1 a 5 usa 1%, 1,5%, 2%, 2,5% y 3%. La disponibilidad usa
+1%, 2% y 3% para `Temporal`, `Permanente` y `Ambas`, respectivamente.
+Si la reserva calculada supera el fondo disponible, la API devuelve un error.
 
 Las instituciones usan `categoria_distribucion`. Las cuotas indicadas en el
 planteamiento (Deportes 5%, Limpieza de playa 4%, IMAS 2%, CCSS 2%, Bomberos 2%,
@@ -400,10 +402,10 @@ categoría. Cada beneficiario incluye su `plan` del año solicitado y su
 `null`. Las fechas y montos corresponden a lo registrado en MongoDB.
 
 Para hogares se incluyen `puntaje`, `poblacion_anual`, `tipo_atencion`,
-`tipo_poblacion` y `horario_atencion`. Para instituciones se incluye
-`descripcion_funciones`. La consulta sirve para preparar la entrada del
-algoritmo. El modelo actual no guarda un porcentaje institucional ni una
-ponderación de disponibilidad para hogares.
+`tipo_poblacion` y `horario_atencion`. Para instituciones se incluyen
+`descripcion_funciones` y `categoria_distribucion` cuando está registrada.
+Las instituciones anteriores a ese campo se calculan como `otra` hasta
+que se les asigne una categoría desde el formulario.
 
 ### Guardar los resultados de hogares e instituciones
 
@@ -434,8 +436,8 @@ que usa el menú consultan los lotes y los registros individuales.
 
 Un lote inválido o con códigos repetidos devuelve `400`. Un beneficiario
 inexistente en la categoría devuelve `404`. Los registros individuales de
-esa categoría y año se conservan con `409`. El cálculo definitivo de
-hogares e instituciones se podrá conectar después a este guardado.
+esa categoría y año se conservan con `409`. Para calcular desde los
+registros guardados, usá las rutas de cálculo y guardado por categoría.
 
 La colección [Distribución de hogares e instituciones](Distribucion_Hogares_Instituciones.postman_collection.json)
 registra datos de prueba, consulta los insumos y guarda montos y rechazos

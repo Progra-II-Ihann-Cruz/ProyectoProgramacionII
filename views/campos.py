@@ -136,6 +136,9 @@ FORMULARIOS = {
 def convertir(campo, valor):
     valor = valor.strip()
 
+    if campo.clave == "categoria_distribucion" and not valor:
+        return "otra"
+
     if campo.tipo == "lista":
         return [dato.strip() for dato in valor.split(",") if dato.strip()]
 

@@ -124,6 +124,8 @@ def procesar_distribucion_categoria(tipo, guardar):
                 return jsonify({'mensaje': 'Ese año ya tiene resultados individuales para esa categoría.'}), 409
             calculo['resultados_guardados'] = calculo['resumen']['total']
         return jsonify(calculo), 200
+    except ValueError as error:
+        return jsonify({'mensaje': str(error)}), 400
     except PyMongoError as error:
         print(error)
         abort(503)

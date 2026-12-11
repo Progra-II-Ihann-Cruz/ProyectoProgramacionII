@@ -48,18 +48,24 @@ class Institucion(Beneficiario):
         datos['_id'] = self.codigo
         db.instituciones.insert_one(datos)
 
-    def actualizar(self):
+    def actualizar(self, conservar_categoria=False):
         db = contextDB()
+        datos = self.datos_institucion()
+        if conservar_categoria:
+            del datos['categoria_distribucion']
         resultado = db.instituciones.update_one(
             {'_id': self.codigo},
-            {'$set': self.datos_institucion()}
+            {'$set': datos}
         )
         return resultado.matched_count == 1
 
 
 def buscar_institucion(codigo):
     db = contextDB()
-    return db.instituciones.find_one({'_id': codigo}, {'_id': 0})
+    datos = db.instituciones.find_one({'_id': codigo}, {'_id': 0})
+    if datos is not None:
+        datos.setdefault('categoria_distribucion', 'otra')
+    return datos
 
 
 def listar_instituciones():
