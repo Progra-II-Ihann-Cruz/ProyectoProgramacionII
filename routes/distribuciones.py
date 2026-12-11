@@ -14,12 +14,13 @@ from pymongo.errors import DuplicateKeyError, PyMongoError
 
 from models.beneficio import buscar_beneficio
 from models.distribucion import (
-    Distribucion, buscar_distribucion, guardar_distribucion_juntas,
+    Distribucion, buscar_distribucion, guardar_distribucion_categoria, guardar_distribucion_juntas,
     guardar_resultados_por_categoria, leer_datos_distribucion, listar_distribuciones,
 )
 from models.documento_inversion import COLECCIONES, datos_json
 from models.parametro import buscar_parametro
 from services.distribucion_juntas import calcular_juntas
+from services.distribucion_categorias import calcular_categoria
 
 
 distribuciones = Blueprint('distribuciones', __name__)
@@ -88,6 +89,44 @@ def calcular_distribucion_juntas():
 @distribuciones.route('/api/distribucion/juntas/guardar', methods=['POST'])
 def registrar_distribucion_juntas():
     return procesar_distribucion_juntas(guardar=True)
+
+
+@distribuciones.route('/api/distribucion/<string:tipo>/calcular', methods=['POST'])
+def calcular_distribucion_categoria(tipo):
+    return procesar_distribucion_categoria(tipo, guardar=False)
+
+
+@distribuciones.route('/api/distribucion/<string:tipo>/guardar', methods=['POST'])
+def registrar_distribucion_categoria(tipo):
+    return procesar_distribucion_categoria(tipo, guardar=True)
+
+
+def procesar_distribucion_categoria(tipo, guardar):
+    if tipo not in ('hogar', 'institucion'):
+        return jsonify({'mensaje': 'La categoría debe ser hogar o institucion.'}), 400
+    datos = request.get_json(silent=True)
+    anio = datos.get('anio') if isinstance(datos, dict) else None
+    if type(anio) is not int or not 1000 <= anio <= 9999:
+        return jsonify({'mensaje': 'Enviá anio como un entero de cuatro dígitos.'}), 400
+    try:
+        beneficio = buscar_beneficio(anio)
+        if beneficio is None:
+            return jsonify({'mensaje': f'No hay beneficio anual registrado para {anio}.'}), 404
+        parametros_plan = buscar_parametro(anio)
+        parametros_liquidacion = buscar_parametro(anio - 1)
+        if parametros_plan is None or parametros_liquidacion is None:
+            return jsonify({
+                'mensaje': f'Configurá los parámetros de {anio} y {anio - 1} antes de calcular.'
+            }), 409
+        calculo = calcular_categoria(beneficio, parametros_plan, parametros_liquidacion, tipo)
+        if guardar:
+            if not guardar_distribucion_categoria(calculo):
+                return jsonify({'mensaje': 'Ese año ya tiene resultados individuales para esa categoría.'}), 409
+            calculo['resultados_guardados'] = calculo['resumen']['total']
+        return jsonify(calculo), 200
+    except PyMongoError as error:
+        print(error)
+        abort(503)
 
 
 def procesar_distribucion_juntas(guardar):

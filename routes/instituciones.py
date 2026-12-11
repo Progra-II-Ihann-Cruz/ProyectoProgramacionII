@@ -15,6 +15,8 @@ from pymongo.errors import DuplicateKeyError, PyMongoError
 from models.institucion import Institucion, buscar_institucion, listar_instituciones
 from routes.validacion import preparar_entidad_con_directiva
 
+from services.distribucion_service import INSTITUTION_FIXED_PERCENTAGES
+
 
 instituciones = Blueprint('instituciones', __name__)
 
@@ -24,8 +26,12 @@ def preparar_institucion(datos):
         raise ValueError('Enviá los datos de la institución como JSON.')
 
     datos_base = preparar_entidad_con_directiva(datos, ('descripcion_funciones',))
+    categoria = datos.get('categoria_distribucion', 'otra')
+    if categoria not in (*INSTITUTION_FIXED_PERCENTAGES, 'otra'):
+        raise ValueError('La categoría de distribución institucional no es válida.')
     return Institucion(
-        **datos_base, descripcion_funciones=datos['descripcion_funciones']
+        **datos_base, descripcion_funciones=datos['descripcion_funciones'],
+        categoria_distribucion=categoria
     )
 
 

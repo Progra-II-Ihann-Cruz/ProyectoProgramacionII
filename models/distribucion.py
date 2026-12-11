@@ -25,7 +25,7 @@ COLECCIONES_REPARTO = {
 CAMPOS_BENEFICIARIO = {
     'junta': ('anio_matricula', 'cantidad_alumnos'),
     'hogar': ('tipo_poblacion', 'tipo_atencion', 'puntaje', 'horario_atencion', 'poblacion_anual'),
-    'institucion': ('descripcion_funciones',),
+    'institucion': ('descripcion_funciones', 'categoria_distribucion'),
 }
 
 
@@ -125,6 +125,30 @@ def guardar_distribucion_juntas(calculo):
     return guardar_lote_distribucion(contextDB(), 'junta', anio, resultados, {
         'fecha_evaluacion': calculo['fecha_evaluacion'],
         'fondo_juntas': monto(calculo, 'fondo_juntas'),
+        'resumen': calculo['resumen'],
+    })
+
+
+def guardar_distribucion_categoria(calculo):
+    tipo = calculo['tipo_beneficiario']
+    anio = calculo['anio']
+    resultados = []
+    for registro, elegible in (
+        [(fila, True) for fila in calculo['asignaciones']]
+        + [(fila, False) for fila in calculo['rechazos']]
+    ):
+        resultado = Distribucion({
+            'tipo_beneficiario': tipo,
+            'codigo_beneficiario': registro['codigo'],
+            'anio': anio,
+            'elegible': elegible,
+            'monto_solicitado': registro.get('monto_solicitado'),
+            'monto_otorgado': registro['monto'] if elegible else '0.00',
+            'motivos_rechazo': [] if elegible else registro['motivos'],
+        })
+        resultados.append(resultado.documento)
+    return guardar_lote_distribucion(contextDB(), tipo, anio, resultados, {
+        'fondo_categoria': monto(calculo, 'fondo_categoria'),
         'resumen': calculo['resumen'],
     })
 

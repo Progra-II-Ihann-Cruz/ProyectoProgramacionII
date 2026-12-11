@@ -56,6 +56,7 @@ debe coincidir con el del cuerpo si se incluye. Las fechas van en
   "ubicacion": "Dirección de prueba",
   "telefono": "2000-0001",
   "correo": "institucion@example.com",
+  "categoria_distribucion": "parque_marino",
   "banco": "Banco de prueba",
   "cuenta_corriente": "000456",
   "descripcion_funciones": "Organiza actividades comunitarias",
@@ -69,6 +70,12 @@ debe coincidir con el del cuerpo si se incluye. Las fechas van en
   "correo_tesorero": "tesorero@example.com"
 }
 ```
+
+`categoria_distribucion` acepta `deportes`, `limpieza_playa`, `imas`, `ccss`,
+`bomberos`, `ict`, `catup`, `mopt`, `casa_cultura`, `parque_marino`,
+`cruz_roja`, `mantenimiento_vial`, `museo_maritimo`, `biblioteca_cantonal`
+u `otra`. Si se omite, se guarda `otra` y la institución participa del
+remanente igualitario.
 
 ### Hogar
 
@@ -294,26 +301,42 @@ vencimiento y datos propios de la categoría.
     "vencimiento": "2027-12-31", "periodo_anterior_liquidado": true
   }],
   "hogares": [{
-    "codigo": "H-001", "nombre": "Hogar A", "peso_excel": 1.5,
+    "codigo": "H-001", "nombre": "Hogar A", "puntaje": 4,
+    "tipo_atencion": "Permanente", "poblacion_anual": 35,
     "periodo_anterior_liquidado": true
   }],
   "instituciones": [{
     "codigo": "I-001", "nombre": "Institución A",
+    "categoria_distribucion": "parque_marino",
     "periodo_anterior_liquidado": true
   }]
 }
 ```
 
-Las juntas se ponderan por `cantidad_alumnos`. Los hogares se ponderan por
-`peso_excel`, `monto_excel` o `puntaje_excel`; ese valor debe venir del Excel
-oficial. Las instituciones se reparten equitativamente cuando faltan `peso` o
-`porcentaje`. Las reglas definitivas de hogares e instituciones quedan
-pendientes de validación.
+Las juntas se distribuyen proporcionalmente a `cantidad_alumnos`. El fondo de
+hogares se divide en cuatro partes iguales: 25% por puntaje, 25% por población
+anual atendida, 25% por disponibilidad y 25% en partes iguales. Para puntaje,
+los valores 1 a 5 se convierten en pesos 1, 1.5, 2, 2.5 y 3; para disponibilidad,
+`Temporal`, `Permanente` y `Ambas` usan pesos 1, 2 y 3. Cada parte se distribuye
+proporcionalmente a su peso y los centavos se asignan por restos mayores.
 
-Si una categoría queda sin beneficiarios con peso válido, su fondo queda
-pendiente dentro de esa categoría. `pendiente_por_tipo` detalla esos importes
-y `resumen.pendiente_asignar` indica su total. El campo
-`resumen.sobrante_redistribuido` se conserva con valor `"0.00"`.
+Las instituciones usan `categoria_distribucion`. Las cuotas indicadas en el
+planteamiento (Deportes 5%, Limpieza de playa 4%, IMAS 2%, CCSS 2%, Bomberos 2%,
+ICT 1.5%, CATUP 1.5%, MOPT 1.5%, Casa de Cultura 2%, Parque Marino 10%, Cruz Roja
+1%, Mantenimiento vial 10%, Museo Marítimo 2% y Biblioteca Cantonal 1.5%) se
+interpretan como porcentajes del fondo institucional del 35%. Suman 46%, por
+lo que el remanente del fondo se distribuye en partes iguales entre todas las
+instituciones elegibles. Si una categoría fija no tiene beneficiario elegible,
+su cuota también pasa al remanente igualitario. Si hay más de una institución
+en una categoría fija, comparten su cuota por igual. Las instituciones sin
+categoría fija usan `otra`.
+
+Estas reglas consumen exactamente el fondo de cada categoría cuando hay
+beneficiarios elegibles. Si una categoría no tiene ninguno, su fondo queda
+pendiente en esa categoría; no se traslada a otra clasificación.
+`pendiente_por_tipo` y `resumen.pendiente_asignar` muestran esos montos.
+`resumen.sobrante_redistribuido` informa el remanente institucional repartido
+por igual.
 
 La respuesta contiene `fondos_por_tipo`, `asignaciones`, `rechazos` con motivos
 automáticos y un `resumen`.
@@ -352,6 +375,14 @@ registrados individualmente mediante `POST /api/distribuciones`, responde
 El menú y Postman consultan los resultados calculados con las rutas
 `GET /api/distribuciones/<anio>` y
 `GET /api/distribuciones/junta/<anio>/<codigo>`.
+
+Hogares e instituciones cuentan con las rutas equivalentes
+`POST /api/distribucion/hogar/calcular`, `POST /api/distribucion/hogar/guardar`,
+`POST /api/distribucion/institucion/calcular` y
+`POST /api/distribucion/institucion/guardar`. Reciben `{"anio": 2025}` y
+requieren los parámetros de entrega del año presupuestario y del año anterior.
+La ruta de guardado registra juntas todas las asignaciones y rechazos de esa
+categoría y año.
 
 | Estado | Caso |
 |---|---|

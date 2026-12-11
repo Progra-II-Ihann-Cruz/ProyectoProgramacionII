@@ -17,6 +17,15 @@ from decimal import Decimal, ROUND_DOWN, ROUND_HALF_UP
 
 
 DEFAULT_PERCENTAGES = {'juntas': Decimal('50'), 'hogares': Decimal('15'), 'instituciones': Decimal('35')}
+HOUSEHOLD_PARTS = Decimal('25')
+INSTITUTION_FIXED_PERCENTAGES = {
+    'deportes': Decimal('5'), 'limpieza_playa': Decimal('4'), 'imas': Decimal('2'),
+    'ccss': Decimal('2'), 'bomberos': Decimal('2'), 'ict': Decimal('1.5'),
+    'catup': Decimal('1.5'), 'mopt': Decimal('1.5'), 'casa_cultura': Decimal('2'),
+    'parque_marino': Decimal('10'), 'cruz_roja': Decimal('1'),
+    'mantenimiento_vial': Decimal('10'), 'museo_maritimo': Decimal('2'),
+    'biblioteca_cantonal': Decimal('1.5'),
+}
 CENT = Decimal('0.01')
 LIQUIDATION_STATES = {'liquidada', 'cerrada', 'aprobada', 'pagada', 'ok', 'true'}
 
@@ -106,12 +115,61 @@ def _peso(beneficiario, tipo):
     if tipo == 'juntas':
         return _number(beneficiario.get('cantidad_alumnos'))
     if tipo == 'hogares':
-        # El Excel oficial puede aportar peso o monto. No se inventa un peso
-        # socioeconómico cuando el dato oficial no está disponible.
-        return _number(beneficiario.get('peso_excel', beneficiario.get('monto_excel', beneficiario.get('puntaje_excel', beneficiario.get('puntaje')))))
-    # El porcentaje interno de instituciones no estaba definido. El fallback
-    # explícito es reparto equitativo; puede sobrescribirse con peso o porcentaje.
+        puntaje = beneficiario.get('puntaje')
+        atencion = beneficiario.get('tipo_atencion')
+        if type(puntaje) is not int or not 1 <= puntaje <= 5 or atencion not in ('Temporal', 'Permanente', 'Ambas'):
+            return Decimal('0')
+        return Decimal('1')
     return _number(beneficiario.get('peso', beneficiario.get('porcentaje')), Decimal('1'))
+
+
+def _repartir_hogares(items, fondo):
+    """Divide el fondo en cuatro partes: puntos, personas, disponibilidad e igualdad."""
+    if not items or fondo <= 0:
+        ceros = [Decimal('0.00')] * len(items)
+        return ceros, {nombre: ceros[:] for nombre in ('puntos', 'personas', 'disponibilidad', 'igualitario')}
+    partes = _redondear_asignaciones([None] * 4, fondo, [HOUSEHOLD_PARTS] * 4)
+    total_puntos = [Decimal(item['puntaje']) / 2 + Decimal('0.5') for item in items]
+    total_atencion = [Decimal({'Temporal': 1, 'Permanente': 2, 'Ambas': 3}[item['tipo_atencion']]) for item in items]
+    iguales = [Decimal('1')] * len(items)
+    poblaciones = [_number(item.get('poblacion_anual')) for item in items]
+    if sum(poblaciones, Decimal('0')) <= 0:
+        poblaciones = iguales
+    pesos = [total_puntos, poblaciones, total_atencion, iguales]
+    nombres = ('puntos', 'personas', 'disponibilidad', 'igualitario')
+    detalle = {}
+    for nombre, parte, parte_pesos in zip(nombres, partes, pesos):
+        montos = _redondear_asignaciones(items, parte, parte_pesos)
+        detalle[nombre] = montos
+    return [sum(valores) for valores in zip(*detalle.values())], detalle
+
+
+def _repartir_instituciones(items, fondo):
+    """Aplica cuotas fijas como porcentaje del fondo institucional y divide el remanente por igual."""
+    if not items or fondo <= 0:
+        ceros = [Decimal('0.00')] * len(items)
+        return ceros, ceros[:], ceros[:], Decimal('0.00')
+    fijas = [Decimal('0.00')] * len(items)
+    por_categoria = {}
+    for indice, item in enumerate(items):
+        categoria = item.get('categoria_distribucion', 'otra')
+        if categoria in INSTITUTION_FIXED_PERCENTAGES:
+            por_categoria.setdefault(categoria, []).append(indice)
+    comprometido = Decimal('0')
+    for categoria, indices in por_categoria.items():
+        cuota = fondo * INSTITUTION_FIXED_PERCENTAGES[categoria] / 100
+        montos = _redondear_asignaciones(indices, cuota, [Decimal('1')] * len(indices))
+        for indice, monto in zip(indices, montos):
+            fijas[indice] += monto
+        comprometido += cuota
+    remanente = max(Decimal('0'), fondo - comprometido)
+    extras = _redondear_asignaciones(items, remanente, [Decimal('1')] * len(items))
+    totales = [base + extra for base, extra in zip(fijas, extras)]
+    diferencia = _money(fondo) - sum(totales, Decimal('0.00'))
+    if diferencia:
+        extras[0] += diferencia
+        totales[0] += diferencia
+    return totales, fijas, extras, _money(remanente)
 
 
 def _validar_porcentajes(data):
@@ -180,10 +238,11 @@ def calcular_distribucion(data, hoy=None):
     montos_por_tipo = _redondear_asignaciones(porcentajes, presupuesto, list(porcentajes.values()))
     fondos = dict(zip(porcentajes, montos_por_tipo))
     pendientes = {}
+    sobrante_redistribuido = Decimal('0.00')
     for tipo, fondo in fondos.items():
         candidatos = elegibles[tipo]
         pesos = [item['peso'] for item in candidatos]
-        if sum(pesos, Decimal('0')) <= 0:
+        if candidatos and sum(pesos, Decimal('0')) <= 0:
             for item in candidatos:
                 rechazos.append({'tipo': tipo, 'indice': item['indice'], 'codigo': item.get('codigo'),
                                  'nombre': item.get('nombre'),
@@ -192,10 +251,33 @@ def calcular_distribucion(data, hoy=None):
             if fondo > 0:
                 pendientes[tipo] = fondo
             continue
-        montos = _redondear_asignaciones(candidatos, fondo, pesos)
-        for item, monto in zip(candidatos, montos):
-            asignaciones.append({'tipo': tipo, 'codigo': item.get('codigo'), 'nombre': item.get('nombre'),
-                                 'peso': str(item['peso']), 'monto': str(monto)})
+        if not candidatos:
+            if fondo > 0:
+                pendientes[tipo] = fondo
+            continue
+        if tipo == 'hogares':
+            montos, detalle = _repartir_hogares(candidatos, fondo)
+        elif tipo == 'instituciones':
+            montos, fijas, extras, remanente = _repartir_instituciones(candidatos, fondo)
+            sobrante_redistribuido += remanente
+            detalle = {'cuota_fija': fijas, 'parte_igualitaria': extras}
+        else:
+            montos = _redondear_asignaciones(candidatos, fondo, pesos)
+            detalle = {}
+        for indice, (item, monto) in enumerate(zip(candidatos, montos)):
+            fila = {'tipo': tipo, 'codigo': item.get('codigo'), 'nombre': item.get('nombre'),
+                    'peso': str(item['peso']), 'monto': str(monto)}
+            if tipo == 'hogares':
+                fila.update({'puntaje': item.get('puntaje'),
+                             'personas_atendidas': item.get('poblacion_anual'),
+                             'tipo_atencion': item.get('tipo_atencion')})
+            if tipo in ('hogares', 'instituciones'):
+                fila['detalle_componentes'] = {
+                    nombre: str(valores[indice]) for nombre, valores in detalle.items()
+                }
+            if tipo == 'instituciones':
+                fila['categoria_distribucion'] = item.get('categoria_distribucion', 'otra')
+            asignaciones.append(fila)
 
     return {
         'estado': 'ok',
@@ -207,7 +289,7 @@ def calcular_distribucion(data, hoy=None):
         'resumen': {'total': len(todos), 'elegibles': sum(map(len, elegibles.values())),
                     'rechazadas': len(rechazos), 'asignado': str(sum((_number(x['monto']) for x in asignaciones), Decimal('0.00'))),
                     'pendiente_asignar': str(sum(pendientes.values(), Decimal('0.00'))),
-                    'sobrante_redistribuido': '0.00'},
+                    'sobrante_redistribuido': str(_money(sobrante_redistribuido))},
         'elegibilidad': {tipo: [item['codigo'] for item in items] for tipo, items in elegibles.items()},
         'asignaciones': asignaciones,
         'rechazos': rechazos

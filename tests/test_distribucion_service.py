@@ -10,6 +10,7 @@ Student......: Kener Rivas Amador
 ================================================================================================"""
 
 import unittest
+from decimal import Decimal
 
 from services.distribucion_service import calcular_distribucion
 
@@ -21,7 +22,8 @@ class DistribucionServiceTest(unittest.TestCase):
             'fecha_evaluacion': '2026-01-31',
             'juntas': [{'codigo': 'J1', 'nombre': 'Junta 1', 'cantidad_alumnos': 100,
                         'vencimiento': '2027-01-01', 'periodo_anterior_liquidado': True}],
-            'hogares': [{'codigo': 'H1', 'nombre': 'Hogar 1', 'peso_excel': 2,
+            'hogares': [{'codigo': 'H1', 'nombre': 'Hogar 1', 'puntaje': 4,
+                         'tipo_atencion': 'Permanente', 'poblacion_anual': 35,
                          'periodo_anterior_liquidado': True}],
             'instituciones': [{'codigo': 'I1', 'nombre': 'Institución 1',
                                'periodo_anterior_liquidado': True}],
@@ -49,7 +51,7 @@ class DistribucionServiceTest(unittest.TestCase):
         self.assertEqual(montos, {'H1': '150.00', 'I1': '350.00'})
         self.assertEqual(resultado['pendiente_por_tipo'], {'juntas': '500.00'})
         self.assertEqual(resultado['resumen']['pendiente_asignar'], '500.00')
-        self.assertEqual(resultado['resumen']['sobrante_redistribuido'], '0.00')
+        self.assertEqual(resultado['resumen']['sobrante_redistribuido'], '350.00')
         self.assertEqual(resultado['resumen']['asignado'], '500.00')
 
     def test_sin_beneficiarios_todo_el_presupuesto_queda_pendiente(self):
@@ -93,6 +95,34 @@ class DistribucionServiceTest(unittest.TestCase):
         data['presupuesto'] = '0.05'
         resultado = calcular_distribucion(data)
         self.assertEqual(resultado['resumen']['asignado'], '0.05')
+
+    def test_hogares_distribuye_por_puntos_personas_disponibilidad_e_igualdad(self):
+        data = self.base()
+        data['hogares'] = [
+            {'codigo': 'H1', 'nombre': 'Hogar 1', 'puntaje': 1, 'tipo_atencion': 'Temporal',
+             'poblacion_anual': 10, 'periodo_anterior_liquidado': True},
+            {'codigo': 'H2', 'nombre': 'Hogar 2', 'puntaje': 5, 'tipo_atencion': 'Permanente',
+             'poblacion_anual': 30, 'periodo_anterior_liquidado': True},
+        ]
+        resultado = calcular_distribucion(data)
+        montos = {fila['codigo']: fila['monto'] for fila in resultado['asignaciones']
+                  if fila['tipo'] == 'hogares'}
+        self.assertEqual(sum((Decimal(valor) for valor in montos.values()), Decimal('0')), Decimal('150.00'))
+        self.assertEqual(montos, {'H1': '50.01', 'H2': '99.99'})
+
+    def test_instituciones_aplica_cuota_y_reparte_sobrante_igual(self):
+        data = self.base()
+        data['instituciones'] = [
+            {'codigo': 'I1', 'nombre': 'Deportes', 'categoria_distribucion': 'deportes',
+             'periodo_anterior_liquidado': True},
+            {'codigo': 'I2', 'nombre': 'Otra', 'categoria_distribucion': 'otra',
+             'periodo_anterior_liquidado': True},
+        ]
+        resultado = calcular_distribucion(data)
+        montos = {fila['codigo']: fila['monto'] for fila in resultado['asignaciones']
+                  if fila['tipo'] == 'instituciones'}
+        self.assertEqual(montos, {'I1': '183.75', 'I2': '166.25'})
+        self.assertEqual(resultado['resumen']['sobrante_redistribuido'], '332.50')
 
 
 if __name__ == '__main__':

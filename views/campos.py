@@ -74,6 +74,12 @@ CUENTAS_JUNTA = ("Cuenta corriente", (
 
 DIRECTIVA = (contacto("presidente"), contacto("tesorero"))
 
+CATEGORIAS_INSTITUCION = (
+    "deportes", "limpieza_playa", "imas", "ccss", "bomberos", "ict", "catup",
+    "mopt", "casa_cultura", "parque_marino", "cruz_roja", "mantenimiento_vial",
+    "museo_maritimo", "biblioteca_cantonal", "otra",
+)
+
 FORMULARIOS = {
     "Juntas": (
         ENTIDAD,
@@ -91,6 +97,8 @@ FORMULARIOS = {
         datos_entidad(True), BANCO, *DIRECTIVA,
         ("Funciones", (
             Campo("descripcion_funciones", "Descripción de funciones"),
+            Campo("categoria_distribucion", "Categoría de distribución", "opcion",
+                  CATEGORIAS_INSTITUCION),
         )),
     ),
     "Hogares": (

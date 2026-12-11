@@ -16,13 +16,14 @@ from models.beneficiario import Beneficiario
 class Institucion(Beneficiario):
     def __init__(self, nombre, personeria, vencimiento, distrito, ubicacion,
                  telefonos, correos, cuentas, descripcion_funciones,
-                 presidente, tesorero):
+                 presidente, tesorero, categoria_distribucion='otra'):
         # El formulario identifica a la institución por su personería.
         super().__init__(personeria, nombre, personeria, vencimiento,
                          distrito, ubicacion, telefonos, correos, cuentas)
         self.descripcion_funciones = descripcion_funciones
         self.presidente = presidente
         self.tesorero = tesorero
+        self.categoria_distribucion = categoria_distribucion
 
     def datos_institucion(self):
         return {
@@ -36,6 +37,7 @@ class Institucion(Beneficiario):
             'correos': self.correos,
             'cuentas': self.cuentas,
             'descripcion_funciones': self.descripcion_funciones,
+            'categoria_distribucion': self.categoria_distribucion,
             'presidente': self.presidente,
             'tesorero': self.tesorero
         }
